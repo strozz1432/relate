@@ -6,7 +6,9 @@ import { formatDay, formatDayShort } from "@/lib/dates";
 import { CATEGORY_INFO, METRIC_INFO, METRICS, type Metric, type Person, type RelationshipEvent, type ScoreRow } from "@/lib/types";
 import { useEvidence } from "../evidence";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
-import { Flame, cx, Panel } from "../ui";
+import { cx, Panel } from "../ui";
+import { OverHeart, PetCard } from "../heart-pet";
+import type { ClothId, PetState } from "@/lib/pet";
 import { RelationshipChart, type Selection, type Series } from "./chart";
 import { ExplainPanel } from "./explain";
 
@@ -22,6 +24,10 @@ export type DashboardData = {
   duet: { label: string; self: number; partner: number; unit?: string }[];
   duetDays: number;
   pendingDays: number;
+  pet: PetState | null;
+  petLook: { name: string; wearing: ClothId[] };
+  canEdit: boolean;
+  isDemo: boolean;
 };
 
 export function Dashboard({ data }: { data: DashboardData }) {
@@ -57,7 +63,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
         <section className="wash anim-rise flex min-h-[300px] flex-col justify-between rounded-card p-7 text-[#17131f] lg:min-h-[420px]">
           <p className="text-sm font-bold opacity-75">{names.self} &amp; {names.partner} · {formatDay(last.day)}</p>
           <div>
-            <p className="tnum text-[132px] font-extrabold leading-[0.9] tracking-[-0.06em] sm:text-[150px]">{Math.round(last.overall)}{last.overall > 100 && <Flame className="ml-2 inline-block size-[0.42em] align-top" />}</p>
+            <p className="tnum text-[132px] font-extrabold leading-[0.9] tracking-[-0.06em] sm:text-[150px]">{Math.round(last.overall)}{last.overall > 100 && <OverHeart className="ml-2 inline-block size-[0.42em] align-top" />}</p>
             <p className="mt-1 text-lg font-bold">{headline}</p>
             {mc != null && (
               <p className="tnum mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#17131f] px-3.5 py-1.5 text-sm font-bold text-white">
@@ -84,6 +90,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
         {review.length > 0 && <Link href="/timeline?filter=review" className="rounded-full bg-you/15 px-4 py-2 text-you hover:bg-you/25">{review.length} sensitive {review.length === 1 ? "reading needs" : "readings need"} your check</Link>}
         {data.pendingDays > 0 && <Link href="/import" className="rounded-full bg-panel px-4 py-2 text-mute hover:bg-raised">{data.pendingDays} {data.pendingDays === 1 ? "day" : "days"} not analysed yet</Link>}
       </div>
+
+      {data.pet && <PetCard pet={data.pet} initial={data.petLook} canEdit={data.canEdit} isDemo={data.isDemo} />}
 
       <section aria-label="Metrics" className="grid grid-cols-2 gap-[18px] sm:grid-cols-4 xl:grid-cols-7">
         {METRICS.map((m, i) => {
@@ -147,7 +155,7 @@ function Ring({ value, color }: { value: number; color: string }) {
   const c = 2 * Math.PI * r;
   return (
     <span className="relative mx-auto block size-[76px]">
-    {value > 100 && <Flame className="absolute -right-2.5 -top-3 size-8" />}
+    {value > 100 && <OverHeart className="absolute -right-2.5 -top-3 size-8" />}
     <svg viewBox="0 0 76 76" width="76" height="76" className="block" role="img" aria-label={`${Math.round(value)} of 100`}>
       <circle cx="38" cy="38" r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="8" />
       <circle cx="38" cy="38" r={r} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(c * Math.min(100, value)) / 100} ${c}`} transform="rotate(-90 38 38)" />

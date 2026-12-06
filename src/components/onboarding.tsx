@@ -7,6 +7,7 @@ import { DYNAMIC_INFO, DYNAMICS, type Profile } from "@/lib/types";
 import { analyseOptions, EMPTY_PROFILE, LANGUAGE_OPTIONS, PLATFORM_OPTIONS, STATUS_OPTIONS } from "./profile-fields";
 import { api, Button, cx, Input, Notice, Textarea } from "./ui";
 import { Wordmark } from "./wordmark";
+import { AiAccess, type AiStatus } from "./ai-access";
 
 type Step = { key: keyof Profile; title: (p: Profile) => string; help?: string; optional?: boolean };
 
@@ -23,8 +24,12 @@ const STEPS: Step[] = [
   { key: "knownProblems", title: () => "Any known problems or recurring arguments?", help: "This is treated as your account of things, not as fact.", optional: true },
 ];
 
-export function Onboarding() {
+export function Onboarding({ ai }: { ai: AiStatus }) {
   const router = useRouter();
+  // A bubble starts with its own AI key. Only the person running the server may use the server's.
+  const [access, setAccess] = useState(ai);
+  const [keyDone, setKeyDone] = useState(false);
+  const hasAccess = !!access.key || access.serverReady;
   const [p, setP] = useState<Profile>(EMPTY_PROFILE);
   const [i, setI] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -69,6 +74,22 @@ export function Onboarding() {
       })}
     </div>
   );
+
+  if (!keyDone) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-6 py-8">
+        <header className="flex items-center justify-between"><Wordmark /></header>
+        <div className="my-auto py-10">
+          <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.02em]">First, connect your AI key</h1>
+          <p className="mt-2 leading-relaxed text-mute">Relate reads your chat with an AI model, and every bubble pays for its own reading with its own key. Without a key a bubble can&rsquo;t be created. It is never shared with other bubbles, and no one else&rsquo;s key is ever used for yours.</p>
+          <div className="mt-6"><AiAccess initial={access} plain onChange={setAccess} /></div>
+          <div className="mt-8 flex justify-end">
+            <Button type="button" variant="primary" size="lg" disabled={!hasAccess} onClick={() => setKeyDone(true)}>{hasAccess ? "Continue" : "Add a key to continue"}</Button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-6 py-8">

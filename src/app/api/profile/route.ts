@@ -2,7 +2,9 @@ import { requireOwner } from "@/lib/auth";
 import { z } from "zod";
 import { route } from "@/lib/auth";
 import { body, session } from "@/lib/api";
-import { saveProfile, setAiConsent } from "@/lib/store";
+import { getProfile, saveProfile, setAiConsent } from "@/lib/store";
+import { HttpError } from "@/lib/auth";
+import { hasAiAccess } from "@/lib/analysis/credentials";
 import { db } from "@/lib/db";
 import { DYNAMICS } from "@/lib/types";
 
@@ -25,6 +27,8 @@ export const PUT = route(async (req) => {
   const { user, conv } = await session(req);
   requireOwner(user);
   const profile = await body(req, ProfileSchema);
+  // Creating a bubble: it needs its own AI key first, since it may not use anyone else's.
+  if (!getProfile(user.id) && !hasAiAccess(user.id)) throw new HttpError(409, "Add your AI key first. A bubble can't be created without one.");
   saveProfile(user.id, profile);
   // Keep the names shown in transcripts in step with the profile.
   if (conv) db().prepare("UPDATE conversations SET self_name = ?, partner_name = ? WHERE id = ?").run(profile.name, profile.partnerName, conv.id);

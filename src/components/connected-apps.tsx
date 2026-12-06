@@ -8,7 +8,7 @@ import type { SourceInfo } from "@/lib/store";
 import { api, Button, Card, Notice } from "./ui";
 
 /** The apps whose chats this bubble holds. Their messages are read together as one conversation. */
-export function ConnectedApps({ sources, telegramLive }: { sources: SourceInfo[]; telegramLive: boolean }) {
+export function ConnectedApps({ sources, telegramLive, names }: { sources: SourceInfo[]; telegramLive: boolean; names: { self: string; partner: string } }) {
   const router = useRouter();
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,8 +30,12 @@ export function ConnectedApps({ sources, telegramLive }: { sources: SourceInfo[]
 
   return (
     <Card className="p-6">
-      <h2 className="panel-title">Apps in this bubble</h2>
-      <p className="mt-1.5 max-w-[64ch] text-[15px] leading-relaxed text-mute">Messages from every app here are put in time order and read as one conversation. Add another app by importing its export below.</p>
+      <h2 className="panel-title">What is imported</h2>
+      <p className="mt-1.5 max-w-[64ch] text-[15px] leading-relaxed text-mute">
+        {sources.length > 1
+          ? <><span className="tnum text-paper">{sources.reduce((n, x) => n + x.messages, 0).toLocaleString("en")}</span> messages from {sources.length} apps. They are one relationship: everything is put in time order and read as a single conversation, and adding or updating one app never removes another.</>
+          : <>Everything in this bubble so far. Import your chat from another app below and it joins this one: all apps are put in time order and read as a single conversation.</>}
+      </p>
       <ul className="mt-4 divide-y divide-line">
         {sources.map((s) => {
           const live = s.source === "telegram" && telegramLive;
@@ -45,6 +49,10 @@ export function ConnectedApps({ sources, telegramLive }: { sources: SourceInfo[]
                   </p>
                   <p className="tnum mt-0.5 text-[13px] text-mute">
                     {s.title}: {s.messages.toLocaleString("en")} messages{s.firstDay ? `, ${formatDay(s.firstDay)} to ${formatDay(s.lastDay!)}` : ""}
+                  </p>
+                  <p className="tnum mt-0.5 text-[13px] text-faint">
+                    {names.self} {s.fromSelf.toLocaleString("en")}, {names.partner} {s.fromPartner.toLocaleString("en")}
+                    {s.lastImportAt ? ` · last import ${formatDay(new Date(s.lastImportAt * 1000).toISOString().slice(0, 10))}` : ""}
                   </p>
                 </div>
                 {sources.length > 1 && <Button variant="ghost" size="sm" onClick={() => setAsking(s.source)}>Remove</Button>}

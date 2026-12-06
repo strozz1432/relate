@@ -30,6 +30,10 @@ function migrate(d: Database.Database) {
   const scoreCols = (d.prepare("PRAGMA table_info(daily_scores)").all() as { name: string }[]).map((c) => c.name);
   if (!scoreCols.includes("intimacy")) d.exec("ALTER TABLE daily_scores ADD COLUMN intimacy REAL NOT NULL DEFAULT 65");
 
+  // The server's own Claude access belongs to the account that set the server up. Record who
+  // that is once, so it can never fall to whoever happens to be the oldest account later.
+  d.exec("INSERT OR IGNORE INTO meta (key, value) SELECT 'server_ai_owner', id FROM users ORDER BY created_at, rowid LIMIT 1");
+
   const keyCols = (d.prepare("PRAGMA table_info(ai_keys)").all() as { name: string }[]).map((c) => c.name);
   if (!keyCols.includes("config")) d.exec("ALTER TABLE ai_keys ADD COLUMN config TEXT");
 

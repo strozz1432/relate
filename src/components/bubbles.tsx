@@ -4,7 +4,8 @@ import { Coffee, LogOut, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Bubble } from "@/lib/bubbles";
-import { api, cx, Flame, Notice } from "./ui";
+import { api, cx, Notice } from "./ui";
+import { OverHeart } from "./heart-pet";
 import { Wordmark } from "./wordmark";
 
 const ROLE = { owner: "Yours", edit: "Can edit", read: "View only" };
@@ -53,7 +54,7 @@ export function Bubbles({ bubbles, hasOwn, email, coffee }: { bubbles: Bubble[];
           <li key={b.ownerId} className="text-center">
             <button onClick={() => open(b.ownerId, "/dashboard")} disabled={!!busy} aria-label={`Open ${b.self} and ${b.partner}`} className={cx("group mx-auto grid aspect-square w-full max-w-[220px] cursor-pointer place-items-center rounded-full text-[#17131f] transition-transform duration-200 hover:scale-[1.04] disabled:cursor-wait", busy === b.ownerId && "scale-95 opacity-70")} style={{ background: TINTS[i % TINTS.length] }}>
               <span>
-                <span className="tnum block text-[64px] font-extrabold leading-none tracking-[-0.05em] sm:text-[76px]">{b.score != null ? Math.round(b.score) : "·"}{b.score != null && b.score > 100 && <Flame className="ml-1 inline-block size-7 align-top" />}</span>
+                <span className="tnum block text-[64px] font-extrabold leading-none tracking-[-0.05em] sm:text-[76px]">{b.score != null ? Math.round(b.score) : "·"}{b.score != null && b.score > 100 && <OverHeart className="ml-1 inline-block size-7 align-top" />}</span>
                 <span className="mt-1 block text-[13px] font-bold opacity-70">{b.score != null ? "of 100" : "not analysed yet"}</span>
               </span>
             </button>

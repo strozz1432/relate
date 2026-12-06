@@ -38,6 +38,8 @@ export function createUser(email: string, password: string): Account {
   db()
     .prepare("INSERT INTO users (id, email, password_hash, created_at, adult_confirmed_at) VALUES (?, ?, ?, ?, ?)")
     .run(id, email, hashPassword(password), now(), now());
+  // The very first account on a new server is the person running it (see credentials.ts).
+  db().prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('server_ai_owner', ?)").run(id);
   return { id, email, adult: true };
 }
 

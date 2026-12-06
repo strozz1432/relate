@@ -5,12 +5,15 @@ import { useState } from "react";
 import { PROVIDER_IDS, PROVIDERS, type ProviderId } from "@/lib/analysis/providers";
 import { api, Button, Card, Field, Input, Notice, Select } from "./ui";
 
-type Status = { key: { kind: "api-key" | "claude-token" | "openai"; hint: string; addedAt: number; provider: ProviderId | null; model: string | null } | null; server: boolean; serverReady: boolean };
+export type AiStatus = { key: { kind: "api-key" | "claude-token" | "openai"; hint: string; addedAt: number; provider: ProviderId | null; model: string | null } | null; server: boolean; serverReady: boolean };
 type Choice = "anthropic" | ProviderId;
 
+const Plain = ({ className, children }: { className?: string; children: React.ReactNode }) => <div className={className}>{children}</div>;
+
 /** The bubble's own AI key: what pays for its readings, analyst answers and reports. */
-export function AiAccess({ initial }: { initial: Status }) {
+export function AiAccess({ initial, plain, onChange }: { initial: AiStatus; plain?: boolean; onChange?: (s: AiStatus) => void }) {
   const router = useRouter();
+  const Wrap = plain ? Plain : Card;
   const [s, setS] = useState(initial);
   const [provider, setProvider] = useState<Choice>(initial.key?.provider ?? "anthropic");
   const [secret, setSecret] = useState("");
@@ -35,7 +38,7 @@ export function AiAccess({ initial }: { initial: Status }) {
     }
   }
   // The page is refreshed because the privacy wording below names the company in use.
-  const saved = (next: Status) => { setS(next); setSecret(""); setModels(null); router.refresh(); };
+  const saved = (next: AiStatus) => { setS(next); setSecret(""); setModels(null); onChange?.(next); if (!plain) router.refresh(); };
 
   const findModels = () => run(async () => {
     const r = await api<{ models: string[] }>("/api/ai-key", { json: { provider, secret: typed || undefined } });
@@ -45,16 +48,20 @@ export function AiAccess({ initial }: { initial: Status }) {
   });
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    return run(async () => saved(await api<Status>("/api/ai-key", { method: "PUT", json: other ? { provider, secret: typed || undefined, model } : { secret: typed } })));
+    return run(async () => saved(await api<AiStatus>("/api/ai-key", { method: "PUT", json: other ? { provider, secret: typed || undefined, model } : { secret: typed } })));
   };
-  const remove = () => run(async () => { saved(await api<Status>("/api/ai-key", { method: "DELETE", json: {} })); setModel(""); });
+  const remove = () => run(async () => { saved(await api<AiStatus>("/api/ai-key", { method: "DELETE", json: {} })); setModel(""); });
 
   return (
-    <Card className="p-6">
-      <h2 id="claude" className="scroll-mt-6 panel-title">AI access</h2>
-      <p className="mt-1.5 max-w-[62ch] text-sm leading-relaxed text-mute">
-        Reading the chat, the analyst and written reports are done by an AI model. Each bubble uses its own key, so nobody spends anyone else&rsquo;s credits. People you invite to this bubble use this key too.
-      </p>
+    <Wrap className={plain ? "" : "p-6"}>
+      {!plain && (
+        <>
+          <h2 id="claude" className="scroll-mt-6 panel-title">AI access</h2>
+          <p className="mt-1.5 max-w-[62ch] text-sm leading-relaxed text-mute">
+            Reading the chat, the analyst and written reports are done by an AI model. Each bubble uses its own key, so nobody spends anyone else&rsquo;s credits. People you invite to this bubble use this key too.
+          </p>
+        </>
+      )}
 
       <div className="mt-4 rounded-2xl bg-ink px-4 py-3.5 text-sm leading-relaxed">
         {s.key ? (
@@ -68,7 +75,7 @@ export function AiAccess({ initial }: { initial: Status }) {
         ) : s.server ? (
           <p>{s.serverReady ? <><span className="text-paper">This bubble uses the server&rsquo;s own Claude access.</span> <span className="text-mute">That is only allowed for the account that runs this server. Add a key below to use a different one.</span></> : <span className="text-paper">No AI access yet. Add a key below, or set one up on the server.</span>}</p>
         ) : (
-          <p><span className="text-paper">No key yet.</span> <span className="text-mute">Until you add one you can import and browse, but nothing is read by the AI.</span></p>
+          <p><span className="text-paper">No key yet.</span> <span className="text-mute">{plain ? "Add yours below to continue." : "Until you add one, nothing is read by the AI."}</span></p>
         )}
       </div>
 
@@ -115,6 +122,6 @@ export function AiAccess({ initial }: { initial: Status }) {
         <p className="mt-2 leading-relaxed">The key is checked before it is saved, stored encrypted on the server, and never shown again; only its last four characters are. Message text goes to whichever service the key belongs to.</p>
       </details>
       {error && <Notice tone="error" className="mt-4">{error}</Notice>}
-    </Card>
+    </Wrap>
   );
 }

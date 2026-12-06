@@ -68,6 +68,13 @@ CREATE TABLE IF NOT EXISTS conversation_sources (
   PRIMARY KEY (conversation_id, source)
 );
 
+-- Single facts about this server. 'server_ai_owner' is the one account allowed to use the
+-- server's own Claude access; it is set once and never passes to another account.
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 -- A bubble's own AI key, encrypted: an Anthropic API key, a Claude subscription token, or a
 -- key for another service (config then holds which service and which model).
 CREATE TABLE IF NOT EXISTS ai_keys (

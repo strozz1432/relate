@@ -31,7 +31,7 @@ export default async function Page() {
       />
       <div className="max-w-[820px] space-y-5">
         {conv && <AnalysisPanel key={`${conv.id}-${span?.messages}`} />}
-        {sources.length > 0 && <ConnectedApps sources={sources} telegramLive={telegramLive} />}
+        {sources.length > 0 && <ConnectedApps sources={sources} telegramLive={telegramLive} names={{ self: profile.name, partner: profile.partnerName }} />}
         <ImportFlow hasConversation={!!conv} isDemo={!!conv?.isDemo} selfName={profile.name} />
         {!conv && <DemoLoader />}
       </div>

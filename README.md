@@ -42,9 +42,10 @@ can be for:
   You paste the key, the app lists the models that key can use, and you pick one. These are
   reached over the common chat-completions protocol (`src/lib/analysis/providers.ts`).
 
-The server's own credentials (the two routes above) are only used for the first account created
-on the server, unless `AI_SHARED=1` is set. So opening sign-up to other people does not spend
-your credits. Permission to send message text names the company it goes to, and is asked again
+The server's own credentials (the two routes above) are used for one account only: the first
+one created on the server, which is the person running it. There is no setting that shares
+them. Everyone else is asked for their own key when they create their bubble and cannot create
+one without it, so opening sign-up to other people never spends your credits. Permission to send message text names the company it goes to, and is asked again
 if a bubble switches to a different company.
 
 The prompts and the scoring were built and tuned with Claude. Other models get the same
@@ -62,7 +63,8 @@ overrides the default. See `.env.example` for the other switches.
 
 ## Using it
 
-1. Create an account and answer the setup questions.
+1. Create an account, connect your AI key (a bubble cannot be created without one, see above)
+   and answer the setup questions.
 2. On **Import**, choose the export from the app you use, pick the chat and say which participant
    is you. Or load the demo conversation. Each app's steps are on the Import page:
    - **Telegram**: the folder or `result.json` from "Export chat history" (JSON or HTML).
@@ -75,6 +77,11 @@ overrides the default. See `.env.example` for the other switches.
 3. Start the analysis. It reads the history in chronological batches and can be stopped and
    resumed. Re-importing a newer export only analyses the new days.
 4. Explore **Overview**, **Timeline**, **AI Analyst** and **Reports**.
+
+The Overview also has the bubble's **heart**: a small character that starts as a newborn and
+grows up through every scored day of the history, shrinks back after hard stretches, and can be
+dressed in clothes that unlock as it grows. Its size is computed from the daily scores
+(`src/lib/pet.ts`), not stored, so it always agrees with the graph.
 
 ## What is real and what is not
 

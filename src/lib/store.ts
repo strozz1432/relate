@@ -80,7 +80,7 @@ export function createConversation(userId: string, c: Omit<Conversation, "id" | 
 
 /** One app's chat inside a bubble: which chat it is and which of its two people is which. */
 export type ChatSource = { source: string; externalId: string; title: string; selfExternalId: string; partnerExternalId: string };
-export type SourceInfo = ChatSource & { messages: number; firstDay: string | null; lastDay: string | null; lastImportAt: number | null };
+export type SourceInfo = ChatSource & { messages: number; fromSelf: number; fromPartner: number; firstDay: string | null; lastDay: string | null; lastImportAt: number | null };
 
 type SourceRow = { source: string; external_id: string; title: string; self_external_id: string; partner_external_id: string; last_import_at: number | null };
 const toSource = (r: SourceRow): ChatSource => ({ source: r.source, externalId: r.external_id, title: r.title, selfExternalId: r.self_external_id, partnerExternalId: r.partner_external_id });
@@ -98,10 +98,10 @@ export function addSource(convId: string, s: ChatSource) {
 
 export function listSources(convId: string): SourceInfo[] {
   const rows = db().prepare("SELECT * FROM conversation_sources WHERE conversation_id = ? ORDER BY added_at").all(convId) as SourceRow[];
-  const count = db().prepare("SELECT COUNT(*) n, MIN(day) first, MAX(day) last FROM messages WHERE conversation_id = ? AND source = ?");
+  const count = db().prepare("SELECT COUNT(*) n, COALESCE(SUM(sender = 'self'), 0) mine, MIN(day) first, MAX(day) last FROM messages WHERE conversation_id = ? AND source = ?");
   return rows.map((r) => {
-    const c = count.get(convId, r.source) as { n: number; first: string | null; last: string | null };
-    return { ...toSource(r), messages: c.n, firstDay: c.first, lastDay: c.last, lastImportAt: r.last_import_at };
+    const c = count.get(convId, r.source) as { n: number; mine: number; first: string | null; last: string | null };
+    return { ...toSource(r), messages: c.n, fromSelf: c.mine, fromPartner: c.n - c.mine, firstDay: c.first, lastDay: c.last, lastImportAt: r.last_import_at };
   });
 }
 
@@ -132,7 +132,8 @@ export function deleteConversations(userId: string) {
 export function deleteBubble(ownerId: string) {
   const d = db();
   d.transaction(() => {
-    for (const t of ["conversations", "profiles", "telegram_links", "telegram_chats"]) d.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(ownerId);
+    // The key goes with the bubble: a new bubble asks for one again.
+    for (const t of ["conversations", "profiles", "telegram_links", "telegram_chats", "ai_keys"]) d.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(ownerId);
     for (const t of ["shares", "photos", "moments"]) d.prepare(`DELETE FROM ${t} WHERE owner_id = ?`).run(ownerId);
   })();
 }

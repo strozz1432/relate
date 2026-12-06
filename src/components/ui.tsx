@@ -85,23 +85,6 @@ export function Panel({ title, right, children, className, id }: { title: ReactN
   );
 }
 
-/** A small living flame, shown when a score runs past 100. */
-export function Flame({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={cx("flame", className)} role="img" aria-label="On fire: above 100">
-      <defs>
-        <linearGradient id="flame-g" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor="#ffd166" />
-          <stop offset="55%" stopColor="#ff8a3d" />
-          <stop offset="100%" stopColor="#ff4d6d" />
-        </linearGradient>
-      </defs>
-      <path className="flame-outer" fill="url(#flame-g)" d="M12.4 1.5c.6 3.6 5.6 6 5.6 11.6a6 6 0 0 1-12 0c0-2.5 1-4.2 2.3-5.6.2 1.8 1 2.9 2 3.3-.5-3.4.2-6.900 2.1-9.300z" />
-      <path className="flame-inner" fill="#fff1c2" d="M12 12.200c.7 1.700 2.400 2.500 2.400 4.600a2.400 2.400 0 0 1-4.800 0c0-1.900 1.500-2.900 2.400-4.600z" />
-    </svg>
-  );
-}
-
 export function Notice({ tone = "neutral", children, className }: { tone?: "neutral" | "warn" | "error"; children: ReactNode; className?: string }) {
   const c = tone === "error" ? "bg-down/[0.12] text-paper" : tone === "warn" ? "bg-you/[0.1] text-paper" : "bg-raised text-mute";
   return <div role={tone === "error" ? "alert" : undefined} className={cx("rounded-2xl px-4 py-3.5 text-sm leading-relaxed", c, className)}>{children}</div>;

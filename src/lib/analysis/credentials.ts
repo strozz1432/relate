@@ -5,9 +5,12 @@ import { PROVIDERS, type ProviderId } from "./providers";
 
 // AI access is per bubble. A bubble's owner can save their own key: an Anthropic API key, a
 // Claude subscription token, or a key for another AI service with the model to use there.
-// Everything read for that bubble, by the owner or anyone they invited, is charged to it. The
-// server's own access is only used for the first account created here (the person running the
-// server), or for everyone when AI_SHARED=1.
+// Everything read for that bubble, by the owner or anyone they invited, is charged to it.
+//
+// The server's own Claude access (its API key or the Claude Code sign-in) belongs to the person
+// who set the server up, and is used for that one account's bubble only. There is no setting
+// that shares it: every other bubble needs its own key, and has no AI without one. Who that
+// account is gets recorded once, when it is created; if it is ever deleted, nobody inherits it.
 
 export type KeyKind = "api-key" | "claude-token" | "openai";
 export type KeyInfo = { kind: KeyKind; hint: string; addedAt: number; provider: ProviderId | null; model: string | null };
@@ -51,12 +54,14 @@ export function removeKey(ownerId: string) {
   db().prepare("DELETE FROM ai_keys WHERE user_id = ?").run(ownerId);
 }
 
-/** May this bubble fall back on the server's own Claude access? */
+/** Is this the one account the server's own Claude access belongs to? */
 export function mayUseServer(ownerId: string): boolean {
-  if (process.env.AI_SHARED === "1") return true;
-  const first = db().prepare("SELECT id FROM users ORDER BY created_at, rowid LIMIT 1").get() as { id: string } | undefined;
-  return first?.id === ownerId;
+  const owner = db().prepare("SELECT value FROM meta WHERE key = 'server_ai_owner'").get() as { value: string } | undefined;
+  return owner?.value === ownerId;
 }
+
+/** A bubble cannot be created without AI access: its own key, or the server owner's own access. */
+export const hasAiAccess = (ownerId: string) => credentialFor(ownerId) !== "none";
 
 export function credentialFor(ownerId: string): Credential {
   const r = rowOf(ownerId);

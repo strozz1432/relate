@@ -282,6 +282,20 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
       setError((e as Error).message);
     }
   }
+  // The name is saved shortly after typing stops, not when the field is left: closing the menu
+  // removes the field without it ever being "left". Until it is saved, what the other person's
+  // screen says does not replace what is being typed here.
+  const nameTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function rename(value: string) {
+    setName(value);
+    editing.current = true;
+    if (nameTimer.current) clearTimeout(nameTimer.current);
+    nameTimer.current = setTimeout(async () => {
+      setError(null);
+      try { await send({ name: value.trim() }); } catch (e) { setError((e as Error).message); }
+      editing.current = false;
+    }, 500);
+  }
   function toggle(id: ClothId) {
     const nextWearing = wearing.includes(id) ? wearing.filter((x) => x !== id) : [...wearing.filter((x) => SLOT[x] !== SLOT[id]), id];
     setWearing(nextWearing);
@@ -338,7 +352,7 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
         <div role="dialog" aria-label={`About ${name || "your heart"}`} className="anim-fade absolute rounded-3xl bg-panel p-5 text-left shadow-2xl ring-1 ring-line-strong" style={{ width: MENU_W, maxWidth: "calc(100vw - 16px)", left: menuLeft, ...(above ? { bottom: height + 14 } : { top: height + 14 }) }}>
           <div className="flex flex-wrap items-center gap-2">
             {canEdit ? (
-              <input value={name} onChange={(e) => setName(e.target.value)} onFocus={() => { editing.current = true; }} onBlur={() => { editing.current = false; save(name, wearing); }} maxLength={30} placeholder="Give it a name" aria-label="Name" className="h-10 min-w-0 flex-1 rounded-xl bg-ink px-3 text-base font-bold text-paper outline-none placeholder:text-faint focus:ring-2 focus:ring-rose" />
+              <input value={name} onChange={(e) => rename(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} maxLength={30} placeholder="Give it a name" aria-label="Name" className="h-10 min-w-0 flex-1 rounded-xl bg-ink px-3 text-base font-bold text-paper outline-none placeholder:text-faint focus:ring-2 focus:ring-rose" />
             ) : (
               <p className="flex-1 text-base font-bold text-paper">{name || "Your heart"}</p>
             )}

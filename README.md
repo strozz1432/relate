@@ -1,4 +1,4 @@
-# Relationship OS
+# Relate
 
 Import the chat between two people from Telegram, WhatsApp, Instagram or TikTok and see how the
 relationship developed over time: a health score with seven underlying metrics, the significant
@@ -33,11 +33,24 @@ The AI analysis, the AI Analyst and written reports run on the server, by one of
   is present this route is used.
 
 **Each bubble pays for itself.** A "love bubble" is one relationship, owned by one account and
-shared with whoever that account invites. Its owner can save their own Anthropic API key or
-Claude subscription token under Settings > Claude access; it is tested, stored encrypted and
-used for everything read in that bubble. The server's own credentials (the two routes above) are
-only used for the first account created on the server, unless `AI_SHARED=1` is set. So opening
-sign-up to other people does not spend your credits.
+shared with whoever that account invites. Its owner saves their own key under Settings > AI
+access; it is checked, stored encrypted and used for everything read in that bubble. The key
+can be for:
+
+- **Claude**: an Anthropic API key, or a Claude subscription token from `claude setup-token`.
+- **Another AI service**: OpenAI, Google Gemini, OpenRouter, xAI Grok, DeepSeek, Mistral or Groq.
+  You paste the key, the app lists the models that key can use, and you pick one. These are
+  reached over the common chat-completions protocol (`src/lib/analysis/providers.ts`).
+
+The server's own credentials (the two routes above) are only used for the first account created
+on the server, unless `AI_SHARED=1` is set. So opening sign-up to other people does not spend
+your credits. Permission to send message text names the company it goes to, and is asked again
+if a bubble switches to a different company.
+
+The prompts and the scoring were built and tuned with Claude. Other models get the same
+instructions and their output is checked against the same schema, but weaker models read tone
+less well. The client for other services is tested against a stand-in server, not yet against
+every service listed.
 
 With neither, the app still runs: you can import, browse, and load the demo conversation, and the
 screens that need the AI say so.
@@ -88,7 +101,7 @@ overrides the default. See `.env.example` for the other switches.
 ```
 src/lib/importers/   chat sources -> normalised messages (Telegram, WhatsApp, Instagram, TikTok)
 src/lib/store.ts     data layer: every query is scoped to one account's conversation
-src/lib/analysis/    AI: batch analysis engine, prompts and schema, AI Analyst, Anthropic client
+src/lib/analysis/    AI: batch analysis engine, prompts and schema, AI Analyst, clients for Claude and other services
 src/lib/scoring/     deterministic scoring algorithm (documented in docs/SCORING.md)
 src/lib/reports/     weekly and monthly reports
 src/lib/insights.ts  deterministic period summaries shared by dashboard, reports and analyst
@@ -128,7 +141,7 @@ corrected or dismissed, which recalculates the scores at once.
 - **Access:** each account owns one bubble; all queries are scoped to it. Other accounts see a
   bubble only if its owner invited them with a link (view only, or able to edit), and the owner
   can remove them. Accounts confirm they are 18 or older.
-- **Sent to Anthropic:** only when you start an analysis, ask the analyst a question or have a
+- **Sent to the AI service (Anthropic unless the bubble connected another):** only when you start an analysis, ask the analyst a question or have a
   report written, and only after you tick the consent box: the relevant message text, both first
   names and your setup answers. Not sent: email, password, account identifiers from the chat apps.
 - **Deleting:** Settings can delete the conversation (messages, analysis, events, scores, reports,

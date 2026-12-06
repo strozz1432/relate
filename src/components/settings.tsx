@@ -6,7 +6,7 @@ import { DYNAMIC_INFO, DYNAMICS, type Profile } from "@/lib/types";
 import { analyseOptions, LANGUAGE_OPTIONS, PLATFORM_OPTIONS, STATUS_OPTIONS } from "./profile-fields";
 import { api, Button, Card, Field, Input, Notice, Select, Textarea } from "./ui";
 
-export function Settings({ initial, email, consent, hasConversation, isDemo, viaClaudeCode }: { initial: Profile; email: string; consent: boolean; hasConversation: boolean; isDemo: boolean; viaClaudeCode: boolean }) {
+export function Settings({ initial, email, consent, hasConversation, isDemo, viaClaudeCode, company }: { initial: Profile; email: string; consent: boolean; hasConversation: boolean; isDemo: boolean; viaClaudeCode: boolean; company: string }) {
   const router = useRouter();
   const [p, setP] = useState(initial);
   const [saved, setSaved] = useState<"idle" | "busy" | "done">("idle");
@@ -87,12 +87,12 @@ export function Settings({ initial, email, consent, hasConversation, isDemo, via
         <dl className="mt-4 space-y-4 text-sm leading-relaxed">
           <div><dt className="text-paper">Where it is stored</dt><dd className="mt-0.5 text-mute">In a database on the server running this app. Message text, event explanations, summaries, reports and analyst threads are encrypted with AES-256-GCM; the key is kept outside the database. Your password is stored only as a salted scrypt hash.</dd></div>
           <div><dt className="text-paper">Who can see it</dt><dd className="mt-0.5 text-mute">Only this account ({email}). No other account can read it unless you invite someone under Share above.</dd></div>
-          <div><dt className="text-paper">What goes to an outside AI provider</dt><dd className="mt-0.5 text-mute">When you run the analysis, ask the analyst a question or have a report written, the relevant message text, both first names and your setup answers are sent to Anthropic{viaClaudeCode ? ", through the Claude Code program on this computer and the account it is signed in with" : "'s API"}, which processes them to produce the answer. Your email, password and Telegram identifiers are never sent. With the switch below off, nothing is sent and those three features stop working; everything already analysed stays.</dd></div>
+          <div><dt className="text-paper">What goes to an outside AI provider</dt><dd className="mt-0.5 text-mute">When you run the analysis, ask the analyst a question or have a report written, the relevant message text, both first names and your setup answers are sent to {company}{viaClaudeCode ? ", through the Claude Code program on the server and the account it is signed in with" : "'s API"}, which processes them to produce the answer. Which company that is depends on the key under AI access above; if you switch to another company, this permission is asked again. Your email, password and chat-app identifiers are never sent. With the switch below off, nothing is sent and those three features stop working; everything already analysed stays.</dd></div>
           <div><dt className="text-paper">Telegram, WhatsApp, Instagram, TikTok</dt><dd className="mt-0.5 text-mute">The app reads export files you choose; it has no connection to WhatsApp, Instagram or TikTok. If you connect the optional Telegram bot, Telegram also passes it new messages from the chats you allowed, and the app keeps the text of the one chat you pick. It never signs in to Telegram, yours or anyone else's, and never sends messages in your chats.</dd></div>
         </dl>
         <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl bg-ink px-4 py-3.5">
           <input type="checkbox" className="mt-0.5 size-4 accent-[var(--color-paper)]" checked={allow} onChange={async (e) => { const v = e.target.checked; setAllow(v); try { await api("/api/profile", { method: "PATCH", json: { aiConsent: v } }); } catch (err) { setAllow(!v); setError((err as Error).message); } }} />
-          <span className="text-sm leading-relaxed"><span className="text-paper">Allow sending message text to Anthropic for analysis</span><span className="block text-mute">I understand what is sent, and I have the right to share this conversation.</span></span>
+          <span className="text-sm leading-relaxed"><span className="text-paper">Allow sending message text to {company} for analysis</span><span className="block text-mute">I understand what is sent, and I have the right to share this conversation.</span></span>
         </label>
       </Card>
 

@@ -68,10 +68,12 @@ CREATE TABLE IF NOT EXISTS conversation_sources (
   PRIMARY KEY (conversation_id, source)
 );
 
--- A bubble's own Claude key (Anthropic API key or Claude subscription token), encrypted.
+-- A bubble's own AI key, encrypted: an Anthropic API key, a Claude subscription token, or a
+-- key for another service (config then holds which service and which model).
 CREATE TABLE IF NOT EXISTS ai_keys (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL,              -- api-key | claude-token
+  kind TEXT NOT NULL,              -- api-key | claude-token | openai
+  config TEXT,                     -- JSON { provider, model } when kind is openai
   secret_enc TEXT NOT NULL,
   hint TEXT NOT NULL,              -- last four characters, for display
   added_at INTEGER NOT NULL

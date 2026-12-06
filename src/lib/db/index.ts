@@ -30,6 +30,9 @@ function migrate(d: Database.Database) {
   const scoreCols = (d.prepare("PRAGMA table_info(daily_scores)").all() as { name: string }[]).map((c) => c.name);
   if (!scoreCols.includes("intimacy")) d.exec("ALTER TABLE daily_scores ADD COLUMN intimacy REAL NOT NULL DEFAULT 65");
 
+  const keyCols = (d.prepare("PRAGMA table_info(ai_keys)").all() as { name: string }[]).map((c) => c.name);
+  if (!keyCols.includes("config")) d.exec("ALTER TABLE ai_keys ADD COLUMN config TEXT");
+
   // Earlier: one app per bubble, recorded on the conversation. Now: one row per app.
   const msgCols = (d.prepare("PRAGMA table_info(messages)").all() as { name: string }[]).map((c) => c.name);
   if (!msgCols.includes("source")) {

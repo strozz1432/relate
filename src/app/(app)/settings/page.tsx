@@ -1,5 +1,5 @@
 import { requireUserPage } from "@/lib/auth";
-import { aiBackend } from "@/lib/analysis/llm";
+import { aiBackend, aiCompany } from "@/lib/analysis/llm";
 import { withAi } from "@/lib/analysis/credentials";
 import { listShares } from "@/lib/sharing";
 import { getConversation, getProfile } from "@/lib/store";
@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/app-shell";
 import { Settings } from "@/components/settings";
 import { SharedAccess, Sharing } from "@/components/sharing";
 import { TelegramBot } from "@/components/telegram-bot";
-import { ClaudeKey } from "@/components/claude-key";
+import { AiAccess } from "@/components/ai-access";
 import { keyInfo, mayUseServer } from "@/lib/analysis/credentials";
 import { aiConfigured, withCredential } from "@/lib/analysis/llm";
 
@@ -30,10 +30,10 @@ export default async function Page() {
       <PageHeader title="Settings" />
       <div className="mb-5 max-w-[720px] space-y-5">
         <Sharing initial={listShares(user.id)} partnerName={state.profile.partnerName} />
-        <ClaudeKey initial={{ key: keyInfo(user.id), server: mayUseServer(user.id), serverReady: mayUseServer(user.id) && withCredential("server", aiConfigured) }} />
+        <AiAccess initial={{ key: keyInfo(user.id), server: mayUseServer(user.id), serverReady: mayUseServer(user.id) && withCredential("server", aiConfigured) }} />
         <TelegramBot partnerName={state.profile.partnerName} hasRealConversation={!!conv && !conv.isDemo} />
       </div>
-      <Settings initial={state.profile} email={user.email} consent={!!state.aiConsentAt} hasConversation={!!conv} isDemo={!!conv?.isDemo} viaClaudeCode={withAi(user.id, aiBackend) === "claude-code"} />
+      <Settings key={withAi(user.id, aiCompany)} initial={state.profile} email={user.email} consent={!!state.aiConsentAt} hasConversation={!!conv} isDemo={!!conv?.isDemo} viaClaudeCode={withAi(user.id, aiBackend) === "claude-code"} company={withAi(user.id, aiCompany)} />
     </>
   );
 }

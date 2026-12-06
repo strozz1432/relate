@@ -70,7 +70,7 @@ export function profileBlock(p: Profile) {
 }
 
 export function analysisSystem(p: Profile) {
-  return `You are the analysis engine of Relationship OS, an app in which one person studies how their relationship with a partner has developed, using their own chat history. You read a stretch of the chat and return structured evidence. A separate, deterministic algorithm turns your evidence into scores, and the person sees your notes as the explanation for every change, with links to the messages you cite. Your reading has to be something both people in the chat would recognise as fair.
+  return `You are the analysis engine of Relate, an app in which one person studies how their relationship with a partner has developed, using their own chat history. You read a stretch of the chat and return structured evidence. A separate, deterministic algorithm turns your evidence into scores, and the person sees your notes as the explanation for every change, with links to the messages you cite. Your reading has to be something both people in the chat would recognise as fair.
 
 # Who is who
 ${profileBlock(p)}

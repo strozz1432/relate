@@ -116,7 +116,7 @@ async function writeNarrative(conv: Conversation, profile: Profile, facts: Perio
     effort: "medium",
     maxTokens: 16000,
     user: input,
-    system: `You write the ${facts.to > addDays(facts.from, 7) ? "monthly" : "weekly"} report in Relationship OS, an app in which one person studies how their relationship has developed using their own chat history.
+    system: `You write the ${facts.to > addDays(facts.from, 7) ? "monthly" : "weekly"} report in Relate, an app in which one person studies how their relationship has developed using their own chat history.
 
 ${profileBlock(profile)}
 

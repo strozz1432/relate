@@ -1,7 +1,7 @@
 import { requireOwner } from "@/lib/auth";
 import { HttpError, route } from "@/lib/auth";
 import { workspace } from "@/lib/api";
-import { aiBackend, aiConfigured, asTier, concurrency, defaultTier, estimateSeconds, noAi } from "@/lib/analysis/llm";
+import { aiBackend, aiCompany, aiConfigured, asTier, concurrency, defaultTier, estimateSeconds, noAi, otherModel } from "@/lib/analysis/llm";
 import { withAi } from "@/lib/analysis/credentials";
 import { cancelJob, declinedDays, estimateRun, latestJob, markForRereading, startAnalysis } from "@/lib/analysis/engine";
 import { analysisCoverage, conversationSpan } from "@/lib/store";
@@ -26,6 +26,8 @@ export const GET = route(async (req) => {
     aiConfigured: aiConfigured(),
     consent: !!state.aiConsentAt,
     backend: aiBackend(),
+    company: aiCompany(),
+    otherModel: otherModel(),
     tier: defaultTier(),
     parallel: concurrency(),
     model: analysedWith(conv.id),
@@ -39,7 +41,7 @@ export const POST = route(async (req) => {
   const { conv, state, profile, user } = await workspace(req);
   requireOwner(user);
   if (conv.isDemo) throw new HttpError(409, "The demo conversation comes with a pre-written analysis. Import your own chat to run the AI.");
-  if (!state.aiConsentAt) throw new HttpError(409, "Confirm that message text may be sent to Anthropic before starting.");
+  if (!state.aiConsentAt) throw new HttpError(409, `Confirm that message text may be sent to ${withAi(user.id, aiCompany)} before starting.`);
   const input = (await req.json().catch(() => ({}))) as { tier?: unknown; redo?: unknown; days?: unknown };
   // The run that starts here keeps using this bubble's own Claude access until it ends.
   return withAi(user.id, () => {

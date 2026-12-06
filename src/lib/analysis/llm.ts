@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
+import { PROVIDERS, type ProviderId } from "./providers";
 
 // The only module that talks to Anthropic. Server-side only; credentials never reach the browser.
 //
@@ -15,7 +16,10 @@ import { z } from "zod";
 //                  signed in with (for example a Claude Max plan). No API key involved. This is
 //                  for running the app yourself on your own machine.
 
-export type Backend = "api" | "claude-code";
+//   "openai"       another AI service a bubble's owner connected with their own key (OpenAI,
+//                  Gemini, OpenRouter and others; see providers.ts). Plain HTTPS, no SDK.
+
+export type Backend = "api" | "claude-code" | "openai";
 export const TIERS = ["fast", "balanced", "thorough"] as const;
 export type Tier = (typeof TIERS)[number];
 export type Effort = "low" | "medium" | "high";
@@ -30,12 +34,14 @@ export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 /**
  * Whose Claude access a request uses. Each bubble can carry its own key, so one person's reading
  * never spends another's credits:
- *   an object   the bubble's own Anthropic API key, or its own Claude subscription token
+ *   an object   the bubble's own Anthropic API key, its own Claude subscription token, or its
+ *               own key for another AI service together with the model it chose there
  *   "server"    whatever this server is set up with (see the two routes above)
  *   "none"      this bubble has no key and may not use the server's
  * Set with withCredential() around the work; code that runs outside one uses the server's.
  */
-export type Credential = { kind: "api-key" | "claude-token"; secret: string } | "server" | "none";
+export type OtherCredential = { kind: "openai"; secret: string; provider: ProviderId; model: string; baseUrl?: string };
+export type Credential = { kind: "api-key" | "claude-token"; secret: string } | OtherCredential | "server" | "none";
 const current = new AsyncLocalStorage<Credential>();
 export const withCredential = <T>(c: Credential, fn: () => T): T => current.run(c, fn);
 const cred = (): Credential => current.getStore() ?? "server";
@@ -84,7 +90,7 @@ export function claudeCodePath(): string | null {
 export function aiBackend(): Backend | null {
   const c = cred();
   if (c === "none") return null;
-  if (typeof c === "object") return c.kind === "api-key" ? "api" : claudeCodePath() ? "claude-code" : null;
+  if (typeof c === "object") return c.kind === "openai" ? "openai" : c.kind === "api-key" ? "api" : claudeCodePath() ? "claude-code" : null;
   const forced = process.env.AI_BACKEND;
   if (forced === "api") return hasApiCredentials() ? "api" : null;
   if (forced === "claude-code") return claudeCodePath() ? "claude-code" : null;
@@ -106,7 +112,21 @@ export function assistantTier(): Tier {
 }
 export const apiModel = (tier: Tier) => API_MODELS[tier];
 export const asTier = (t: unknown): Tier => (isTier(t) ? t : defaultTier());
-export const modelFor = (tier: Tier) => (aiBackend() === "claude-code" ? `claude-code/${CLI_MODELS[tier]}` : API_MODELS[tier]);
+export function modelFor(tier: Tier): string {
+  const c = cred();
+  if (typeof c === "object" && c.kind === "openai") return `${c.provider}/${c.model}`;
+  return aiBackend() === "claude-code" ? `claude-code/${CLI_MODELS[tier]}` : API_MODELS[tier];
+}
+/** The company message text is sent to for this bubble, for the privacy wording. */
+export function aiCompany(): string {
+  const c = cred();
+  return typeof c === "object" && c.kind === "openai" ? PROVIDERS[c.provider].company : "Anthropic";
+}
+/** The one model another service's key was saved with; null when the bubble uses Claude. */
+export function otherModel(): string | null {
+  const c = cred();
+  return typeof c === "object" && c.kind === "openai" ? c.model : null;
+}
 /** How many analysis requests run at once. */
 export const concurrency = () => Math.min(8, Math.max(1, Number(process.env.ANALYSIS_CONCURRENCY) || (aiBackend() === "claude-code" ? 4 : 3)));
 
@@ -123,7 +143,8 @@ const NO_SERVER_AI = "No way to reach Claude from this server. Install and sign 
 /** Why the AI can't be used right now, in words for the person. */
 export function noAi(): string {
   const c = cred();
-  if (c === "none") return "This bubble has no Claude key yet. Its owner can add one in Settings, under Claude access.";
+  if (c === "none") return "This bubble has no AI key yet. Its owner can add one in Settings, under AI access.";
+  if (typeof c === "object" && c.kind === "openai") return "This bubble's AI key can't be used right now. Check it in Settings, under AI access.";
   if (typeof c === "object") return "Claude subscription tokens need the Claude Code program on the server, and it isn't installed. Use an Anthropic API key instead.";
   return NO_SERVER_AI;
 }
@@ -133,7 +154,7 @@ export class AiError extends Error {}
 
 export function describeAiError(e: unknown): string {
   if (e instanceof AiError) return e.message;
-  if (e instanceof Anthropic.AuthenticationError) return ownKey() ? "Anthropic rejected this bubble's key. Check it in Settings, under Claude access." : "Anthropic rejected the credentials. Check ANTHROPIC_API_KEY in .env.local, then restart the server.";
+  if (e instanceof Anthropic.AuthenticationError) return ownKey() ? "Anthropic rejected this bubble's key. Check it in Settings, under AI access." : "Anthropic rejected the credentials. Check ANTHROPIC_API_KEY in .env.local, then restart the server.";
   if (e instanceof Anthropic.PermissionDeniedError) return "This Anthropic account can't use the configured model.";
   if (e instanceof Anthropic.RateLimitError) return "Anthropic's rate limit was reached. Wait a minute, then resume.";
   if (e instanceof Anthropic.APIConnectionError) return "Couldn't reach Anthropic. Check the connection, then resume.";
@@ -156,6 +177,13 @@ export async function structured<T>(opts: { system: string; user: string; schema
     const parsed = opts.schema.safeParse(raw);
     return parsed.success ? { status: "ok", data: parsed.data, inputTokens, outputTokens } : { status: "invalid", inputTokens, outputTokens };
   };
+
+  if (backend === "openai") {
+    const r = await chatJson(cred() as OtherCredential, { system: opts.system, user: opts.user, schema: cliSchema(opts.schema), maxTokens: opts.maxTokens, signal: opts.signal });
+    if (r.stop === "content_filter") return { status: "refusal", inputTokens: r.inputTokens, outputTokens: r.outputTokens };
+    if (r.stop === "length") return { status: "truncated", inputTokens: r.inputTokens, outputTokens: r.outputTokens };
+    return done(looseJson(r.text), r.inputTokens, r.outputTokens);
+  }
 
   if (backend === "claude-code") {
     const r = await runClaudeCode({ system: opts.system, prompt: opts.user, model: CLI_MODELS[opts.tier], effort: opts.effort, maxTokens: opts.maxTokens, jsonSchema: cliSchema(opts.schema), signal: opts.signal });
@@ -197,6 +225,82 @@ function safeJson(text: string): unknown {
   } catch {
     return null;
   }
+}
+
+/* ---------- other AI services (chat completions) ---------- */
+
+const baseOf = (c: OtherCredential) => c.baseUrl ?? PROVIDERS[c.provider].baseUrl;
+
+function serviceError(c: OtherCredential, status: number, body: string): AiError {
+  const name = PROVIDERS[c.provider].company;
+  const said = body.replace(/\s+/g, " ").slice(0, 240);
+  if (status === 401 || status === 403) return new AiError(`${name} rejected this bubble's key. Check it in Settings, under AI access.`);
+  if (status === 404) return new AiError(`${name} doesn't offer the model "${c.model}" to this key. Choose another model in Settings, under AI access.`);
+  if (status === 402 || /insufficient|quota|billing|credit/i.test(said)) return new AiError(`The ${name} account has run out of credit or quota. Top it up, then resume. (${said})`);
+  if (status === 429) return new AiError(`${name}'s rate limit was reached. Wait a minute, then resume.`);
+  return new AiError(`${name} returned an error (${status}): ${said}`);
+}
+
+/** The models a key can use, which doubles as a free check that the key works. */
+export async function listModels(c: Omit<OtherCredential, "model">): Promise<string[]> {
+  let res: Response;
+  try {
+    res = await fetch(`${baseOf({ ...c, model: "" })}/models`, { headers: { Authorization: `Bearer ${c.secret}` }, signal: AbortSignal.timeout(20_000) });
+  } catch {
+    throw new AiError(`Couldn't reach ${PROVIDERS[c.provider].company}. Try again in a moment.`);
+  }
+  if (!res.ok) throw serviceError({ ...c, model: "" }, res.status, await res.text().catch(() => ""));
+  const j = (await res.json().catch(() => null)) as { data?: { id?: string }[]; models?: { id?: string; name?: string }[] } | null;
+  const ids = (j?.data ?? j?.models ?? []).map((m) => String(m.id ?? (m as { name?: string }).name ?? "").replace(/^models\//, "")).filter(Boolean);
+  // Leave out what cannot read a chat: speech, images, embeddings, moderation.
+  return [...new Set(ids)].filter((id) => !/embed|tts|whisper|dall-e|image|audio|moderation|realtime|transcri|rerank|guard|speech|video|sora|veo|imagen/i.test(id)).sort();
+}
+
+/**
+ * One request that must come back as a JSON object. These services differ in the fine print
+ * (the name of the output limit, whether a JSON mode exists), so a request the service rejects
+ * as malformed is retried once without the limit, then once more without JSON mode; the shape
+ * is spelled out in the prompt and checked by the caller either way.
+ */
+async function chatJson(c: OtherCredential, opts: { system: string; user: string; schema: unknown; maxTokens: number; signal?: AbortSignal }): Promise<{ text: string; stop: string | null; inputTokens: number; outputTokens: number }> {
+  const system = `${opts.system}\n\n# Output format\nReply with one JSON object and nothing else: no explanation, no code fence. It must match this JSON Schema exactly:\n${JSON.stringify(opts.schema)}`;
+  const base = { model: c.model, messages: [{ role: "system", content: system }, { role: "user", content: opts.user }] };
+  const limit = c.provider === "openai" ? { max_completion_tokens: opts.maxTokens } : { max_tokens: opts.maxTokens };
+  const attempts = [{ ...base, ...limit, response_format: { type: "json_object" } }, { ...base, response_format: { type: "json_object" } }, base];
+  const signal = opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(900_000)]) : AbortSignal.timeout(900_000);
+
+  let last: AiError | null = null;
+  for (const body of attempts) {
+    let res: Response;
+    try {
+      res = await fetch(`${baseOf(c)}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${c.secret}`, "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+    } catch (e) {
+      if (opts.signal?.aborted) throw e;
+      throw new AiError(`Couldn't reach ${PROVIDERS[c.provider].company}. Check the connection, then resume.`);
+    }
+    if (res.status === 400 || res.status === 422) {
+      last = serviceError(c, res.status, await res.text().catch(() => ""));
+      continue;
+    }
+    if (!res.ok) throw serviceError(c, res.status, await res.text().catch(() => ""));
+    const j = (await res.json().catch(() => null)) as { choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string | null }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } } | null;
+    const choice = j?.choices?.[0];
+    return {
+      text: choice?.message?.content ?? "",
+      stop: choice?.message?.refusal ? "content_filter" : choice?.finish_reason ?? null,
+      inputTokens: j?.usage?.prompt_tokens ?? 0,
+      outputTokens: j?.usage?.completion_tokens ?? 0,
+    };
+  }
+  throw last ?? new AiError("The AI service rejected the request.");
+}
+
+/** Some models wrap their JSON in a code fence or a sentence despite being told not to. */
+function looseJson(text: string): unknown {
+  const direct = safeJson(text.trim());
+  if (direct !== null) return direct;
+  const from = text.indexOf("{"), to = text.lastIndexOf("}");
+  return from >= 0 && to > from ? safeJson(text.slice(from, to + 1)) : null;
 }
 
 /* ---------- Claude Code ---------- */

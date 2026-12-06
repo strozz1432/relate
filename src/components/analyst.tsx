@@ -12,7 +12,7 @@ type Turn = { role: "user" | "assistant"; text: string; validIds?: number[] | nu
 export function Analyst({ hasScores }: { hasScores: boolean }) {
   const { names } = useEvidence();
   const [turns, setTurns] = useState<Turn[] | null>(null);
-  const [status, setStatus] = useState<{ aiConfigured: boolean; consent: boolean } | null>(null);
+  const [status, setStatus] = useState<{ aiConfigured: boolean; consent: boolean; company?: string } | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function Analyst({ hasScores }: { hasScores: boolean }) {
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api<{ messages: Turn[]; aiConfigured: boolean; consent: boolean }>("/api/analyst").then(
+    api<{ messages: Turn[]; aiConfigured: boolean; consent: boolean; company: string }>("/api/analyst").then(
       (d) => { setTurns(d.messages); setStatus(d); },
       (e) => setError(e.message),
     );
@@ -114,8 +114,8 @@ export function Analyst({ hasScores }: { hasScores: boolean }) {
 
       <div className="sticky bottom-[4.5rem] bg-gradient-to-t from-ink from-70% pb-4 pt-6 lg:bottom-0">
         {error && <Notice tone="error" className="mb-3">{error}</Notice>}
-        {status && !status.aiConfigured && <Notice tone="warn" className="mb-3">The analyst needs Claude access. The owner of this bubble can add a key in <Link href="/settings#claude" className="underline underline-offset-4">Settings</Link>.</Notice>}
-        {status?.aiConfigured && !status.consent && <Notice tone="warn" className="mb-3">Questions are answered by sending the relevant messages to Anthropic. <Link href="/settings#privacy" className="text-paper underline underline-offset-4">Allow that in Settings</Link> to use the analyst.</Notice>}
+        {status && !status.aiConfigured && <Notice tone="warn" className="mb-3">The analyst needs AI access. The owner of this bubble can add a key in <Link href="/settings#claude" className="underline underline-offset-4">Settings</Link>.</Notice>}
+        {status?.aiConfigured && !status.consent && <Notice tone="warn" className="mb-3">Questions are answered by sending the relevant messages to {status.company ?? "the AI service"}. <Link href="/settings#privacy" className="text-paper underline underline-offset-4">Allow that in Settings</Link> to use the analyst.</Notice>}
         <form onSubmit={(e) => { e.preventDefault(); ask(draft); }} className={cx("flex items-end gap-2 rounded-[28px] border-2 bg-panel p-2 pl-5 transition-colors focus-within:border-violet", blocked ? "border-transparent opacity-60" : "border-transparent")}>
           <textarea
             value={draft}

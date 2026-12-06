@@ -32,7 +32,9 @@ type Status = {
   aiConfigured: boolean;
   consent: boolean;
   model: string;
-  backend: "api" | "claude-code" | null;
+  backend: "api" | "claude-code" | "openai" | null;
+  company: string;
+  otherModel: string | null;
   tier: Tier;
   parallel: number;
   isDemo: boolean;
@@ -89,6 +91,8 @@ export function AnalysisPanel() {
   const complete = coverage.days > 0 && coverage.analysed >= coverage.days;
   const chosen = tier ?? s.tier;
   const viaCC = s.backend === "claude-code";
+  // A key for another AI service comes with one chosen model, so there is nothing to pick.
+  const note = (t: Tier) => (s.otherModel ? `Read with ${s.otherModel} from ${s.company}, the model chosen in Settings.` : TIER_NOTE[t]);
   // Once a batch has finished, the time left is projected from this run's own pace.
   const left = job && job.done > 0 && job.total > job.done ? ((s.now - job.startedAt) / job.done) * (job.total - job.done) : null;
 
@@ -127,8 +131,8 @@ export function AnalysisPanel() {
               {asking && (
                 <div className="mt-4 rounded-2xl bg-ink px-4 py-4">
                   <p className="text-sm font-bold">{asking === "all" ? "Read the whole chat again" : `Read ${s.declined === 1 ? "that day" : "those days"} again`}: how carefully?</p>
-                  <div className="mt-3"><Segmented<Tier> value={chosen} onChange={setTier} options={[{ value: "fast", label: "Fast" }, { value: "balanced", label: "Balanced" }, { value: "thorough", label: "Thorough" }]} label="Model" /></div>
-                  <p className="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-faint">{TIER_NOTE[chosen]}{asking === "all" && " Current readings are replaced as it goes; events you corrected yourself are kept."}</p>
+                  {!s.otherModel && <div className="mt-3"><Segmented<Tier> value={chosen} onChange={setTier} options={[{ value: "fast", label: "Fast" }, { value: "balanced", label: "Balanced" }, { value: "thorough", label: "Thorough" }]} label="Model" /></div>}
+                  <p className="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-faint">{note(chosen)}{asking === "all" && " Current readings are replaced as it goes; events you corrected yourself are kept."}</p>
                   <div className="mt-3 flex gap-2">
                     <Button size="sm" variant="primary" busy={busy} onClick={() => { const redo = asking === "all" ? true : "declined"; setAsking(null); act(() => api("/api/analysis", { json: { tier: chosen, redo } })); }}>Start reading</Button>
                     <Button size="sm" variant="ghost" onClick={() => setAsking(null)}>Cancel</Button>
@@ -149,18 +153,18 @@ export function AnalysisPanel() {
           )}
           {!s.aiConfigured ? (
             <Notice tone="warn">
-              This bubble has no Claude access yet, so nothing can be read. Add your own key in <a href="/settings#claude" className="font-bold text-paper underline underline-offset-4">Settings, under Claude access</a>. Each bubble uses its own key.
+              This bubble has no AI access yet, so nothing can be read. Add your own key in <a href="/settings#claude" className="font-bold text-paper underline underline-offset-4">Settings, under AI access</a>. Each bubble uses its own key.
             </Notice>
           ) : (
             <>
               <div>
                 <p className="mb-2 text-sm text-mute">How carefully to read</p>
-                <Segmented<Tier> value={chosen} onChange={setTier} options={[{ value: "fast", label: "Fast" }, { value: "balanced", label: "Balanced" }, { value: "thorough", label: "Thorough" }]} label="Model" />
-                <p className="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-faint">{s.estimate && <span className="tnum text-paper">Should take {duration(s.estimate[chosen])}. </span>}{TIER_NOTE[chosen]}{viaCC && " Runs through Claude Code on this computer and counts against your Claude plan's usage limits."}</p>
+                {!s.otherModel && <Segmented<Tier> value={chosen} onChange={setTier} options={[{ value: "fast", label: "Fast" }, { value: "balanced", label: "Balanced" }, { value: "thorough", label: "Thorough" }]} label="Model" />}
+                <p className="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-faint">{s.estimate && !s.otherModel && <span className="tnum text-paper">Should take {duration(s.estimate[chosen])}. </span>}{note(chosen)}{viaCC && " Runs through Claude Code on this computer and counts against your Claude plan's usage limits."}</p>
               </div>
               <div className="rounded-2xl bg-ink px-4 py-3.5 text-sm leading-relaxed text-mute">
                 <p className="text-paper">What leaves this server when you start</p>
-                <p className="mt-1.5">The text of the messages being analysed, both first names and your onboarding answers are sent to Anthropic, which runs the AI model{viaCC ? " (through Claude Code, under the account it is signed in with)" : ""}. Your email, password and Telegram account identifiers are not sent. Results are stored here, encrypted. Nothing has been sent so far{coverage.analysed > 0 ? " beyond the days already analysed" : ""}.</p>
+                <p className="mt-1.5">The text of the messages being analysed, both first names and your onboarding answers are sent to {s.company}, which runs the AI model{viaCC ? " (through Claude Code, under the account it is signed in with)" : ""}. Your email, password and chat-app account identifiers are not sent. Results are stored here, encrypted. Nothing has been sent so far{coverage.analysed > 0 ? " beyond the days already analysed" : ""}.</p>
                 <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-paper">
                   <input type="checkbox" className="mt-1 size-4 accent-[var(--color-paper)]" checked={s.consent} onChange={(e) => act(() => api("/api/profile", { method: "PATCH", json: { aiConsent: e.target.checked } }))} />
                   <span>I understand, and I have the right to share this conversation for analysis.</span>

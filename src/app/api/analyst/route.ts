@@ -2,7 +2,7 @@ import { z } from "zod";
 import { HttpError, route } from "@/lib/auth";
 import { body, workspace } from "@/lib/api";
 import { runAnalyst, type AnalystEvent } from "@/lib/analysis/analyst";
-import { aiConfigured, describeAiError, noAi } from "@/lib/analysis/llm";
+import { aiCompany, aiConfigured, describeAiError, noAi } from "@/lib/analysis/llm";
 import { withAi } from "@/lib/analysis/credentials";
 import { db, now } from "@/lib/db";
 import { decryptJson, encryptJson } from "@/lib/crypto";
@@ -16,7 +16,7 @@ function history(convId: string) {
 
 export const GET = route(async (req) => {
   const { conv, state, user } = await workspace(req);
-  return Response.json({ messages: history(conv.id), aiConfigured: withAi(user.id, aiConfigured), consent: !!state.aiConsentAt });
+  return Response.json({ messages: history(conv.id), aiConfigured: withAi(user.id, aiConfigured), company: withAi(user.id, aiCompany), consent: !!state.aiConsentAt });
 });
 
 export const DELETE = route(async (req) => {
@@ -29,7 +29,7 @@ export const POST = route(async (req) => {
   const { conv, profile, state, user } = await workspace(req);
   const { question } = await body(req, z.object({ question: z.string().trim().min(1).max(2000) }));
   if (!withAi(user.id, aiConfigured)) throw new HttpError(409, withAi(user.id, noAi));
-  if (!state.aiConsentAt) throw new HttpError(409, "Allow sending message text to Anthropic in Settings to use the analyst.");
+  if (!state.aiConsentAt) throw new HttpError(409, `Allow sending message text to ${withAi(user.id, aiCompany)} in Settings to use the analyst.`);
 
   // Recent turns only: older ones stay visible in the thread but are not re-sent.
   const prior = history(conv.id).slice(-12).map((m) => ({ role: m.role, content: m.text }));

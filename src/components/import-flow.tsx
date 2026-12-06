@@ -122,7 +122,7 @@ export function ImportFlow({ hasConversation, isDemo, selfName }: { hasConversat
       <p className="mt-1.5 max-w-[64ch] text-[15px] leading-relaxed text-mute">
         {hasConversation && !isDemo
           ? "Import the same chat again to bring it up to date: messages already here are matched and skipped, and only new days need reading. Or import your chat from another app to add it to this bubble."
-          : "Relationship OS reads the chat export that Telegram, WhatsApp, Instagram or TikTok creates. It does not sign in to any of them; the file is read in your browser."}
+          : "Relate reads the chat export that Telegram, WhatsApp, Instagram or TikTok creates. It does not sign in to any of them; the file is read in your browser."}
       </p>
 
       <details className="mt-4 rounded-2xl bg-ink px-4 py-3 text-sm text-mute open:pb-4">

@@ -15,7 +15,7 @@ export default async function Page() {
         <Wordmark className="mb-8" />
         <section className="rounded-card bg-panel p-7">
           <h1 className="page-title">One thing first</h1>
-          <p className="mt-3 leading-relaxed text-mute">Relationship OS is for adults. Please confirm before you continue. You are asked once.</p>
+          <p className="mt-3 leading-relaxed text-mute">Relate is for adults. Please confirm before you continue. You are asked once.</p>
           <ConfirmAge />
         </section>
       </div>

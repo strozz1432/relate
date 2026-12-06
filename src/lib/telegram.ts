@@ -176,14 +176,14 @@ export async function handleUpdate(u: Update) {
     const code = m.text.split(/\s+/)[1];
     const row = code ? (db().prepare("SELECT * FROM telegram_links WHERE link_code = ? AND code_at > ?").get(code, now() - 1800) as LinkRow | undefined) : undefined;
     if (!row) {
-      await tg("sendMessage", { chat_id: m.chat.id, text: "This bot belongs to a private Relationship OS server. To link it, open Settings on the website and use the link shown there." }).catch(() => {});
+      await tg("sendMessage", { chat_id: m.chat.id, text: "This bot belongs to a private Relate server. To link it, open Settings on the website and use the link shown there." }).catch(() => {});
       return;
     }
     db().transaction(() => {
       db().prepare("DELETE FROM telegram_links WHERE tg_user_id = ? AND user_id != ?").run(String(m.from!.id), row.user_id);
       db().prepare("UPDATE telegram_links SET tg_user_id = ?, tg_name_enc = ?, link_code = NULL, code_at = NULL WHERE user_id = ?").run(String(m.from!.id), encrypt(fullName(m.from!)), row.user_id);
     })();
-    await tg("sendMessage", { chat_id: m.chat.id, text: "Linked to your Relationship OS account.\n\nNext, in Telegram: Settings > Telegram Business > Chatbots, enter this bot's username, and choose which chats it may access. Then go back to the website to pick the chat to save." }).catch(() => {});
+    await tg("sendMessage", { chat_id: m.chat.id, text: "Linked to your Relate account.\n\nNext, in Telegram: Settings > Telegram Business > Chatbots, enter this bot's username, and choose which chats it may access. Then go back to the website to pick the chat to save." }).catch(() => {});
     return;
   }
 

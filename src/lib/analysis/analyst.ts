@@ -159,7 +159,7 @@ function system(conv: Conversation, profile: Profile) {
   const monthly = bucketScores(scores(conv.id), "month").slice(-18);
   const events = listEvents(conv.id).filter((e) => e.status === "active");
   const notable = events.filter((e) => e.severity >= 3 || events.length <= 60).slice(-80);
-  return `You are the AI Analyst inside Relationship OS. ${profile.name} uses this app to understand how their relationship with ${profile.partnerName} has developed, based on their imported chat history. Answer their questions from that data.
+  return `You are the AI Analyst inside Relate, a relationship analytics app. ${profile.name} uses this app to understand how their relationship with ${profile.partnerName} has developed, based on their imported chat history. Answer their questions from that data.
 
 # Who is who
 ${profileBlock(profile)}
@@ -256,7 +256,7 @@ export async function runAnalyst(opts: {
   const sys = system(conv, opts.profile);
   let answer = "";
   let jsonRetries = 0;
-  if (aiBackend() === "claude-code") answer = await viaClaudeCode(opts, sys);
+  if (aiBackend() !== "api") answer = await viaClaudeCode(opts, sys); // Claude Code and other services: lookups as structured rounds
   else
 
   for (let turn = 0; turn < 16; turn++) {

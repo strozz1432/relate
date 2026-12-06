@@ -10,7 +10,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       <section className="wash relative m-4 hidden flex-col justify-between overflow-hidden rounded-[36px] p-12 text-[#17131f] lg:flex">
-        <span className="text-[17px] font-extrabold tracking-[-0.01em]">Relationship OS</span>
+        <Wordmark size="lg" dark />
         <div>
           <svg viewBox="0 0 600 240" className="w-full max-w-[600px] overflow-visible" role="img" aria-label="Illustration: a line that rises, dips sharply, and recovers">
             <path d={PATH} fill="none" stroke="#17131f" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2400" style={{ animation: "draw 2.4s var(--ease-out-soft) 0.2s both" }} />
@@ -23,7 +23,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           </svg>
           <h1 className="mt-12 max-w-[16ch] text-[46px] font-extrabold leading-[1.02] tracking-[-0.04em]">How the two of you have changed, in your own words.</h1>
           <p className="mt-5 max-w-[46ch] text-[16px] font-semibold leading-relaxed opacity-80">
-            Import your Telegram history. The analysis reads Russian and English in context, marks what happened and when, and shows the evidence behind every point on the graph.
+            Import your chat history from Telegram, WhatsApp, Instagram or TikTok. The analysis reads Russian and English in context, marks what happened and when, and shows the evidence behind every point on the graph.
           </p>
         </div>
         <p className="text-[13px] font-bold opacity-70">Your messages are stored encrypted on this server and are never shown to another account.</p>

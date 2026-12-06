@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Every page is per-user and reads the session cookie, so nothing is prerendered.
   devIndicators: false,
+  // A deploy builds into a second folder and swaps it in, so the running site keeps its files
+  // until the moment it restarts.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   // Sent with every response: the site may not be shown inside another site's frame, browsers
   // must not guess file types, other sites are not told which page a visitor came from, and

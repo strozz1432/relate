@@ -45,3 +45,5 @@ next-env.d.ts
 
 # the template is safe to share; real env files are not
 !.env.example
+/.next-new/
+/.next-old/

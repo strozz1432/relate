@@ -236,7 +236,7 @@ export function RelationshipChart({ rows, events, stages = [], series, onSeries,
               </linearGradient>
             </defs>
             {bands.map((b) => (
-              <ReferenceArea key={b.id} x1={b.x1} x2={b.x2} fill={STAGE_COLOR[b.kind]} fillOpacity={0.11} stroke={STAGE_COLOR[b.kind]} strokeOpacity={0.35} strokeDasharray="2 5" ifOverflow="hidden"
+              <ReferenceArea key={b.id} x1={b.x1} x2={b.x2} fill={STAGE_COLOR[b.kind]} fillOpacity={0.11} stroke="none" ifOverflow="hidden"
                 label={b.share > 0.14 ? { value: b.label.length > 22 ? b.label.slice(0, 21) + "…" : b.label, position: "insideTopLeft", fill: STAGE_COLOR[b.kind], fontSize: 11, fontWeight: 700, offset: 8 } : undefined} />
             ))}
             <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />

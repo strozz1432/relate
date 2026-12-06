@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
 
 /** Coolest to warmest. Each cell keeps one choice from each tier for the whole session. */
 const TIERS: string[][] = [
-  ["·", ".", "'", "~", "(", ")", "*"],
+  ["(", ")", "~", "*", "x", "o"],
   [":)", ";)", "xo", ":*", "c:", "^^", ":3", "(:", "<3"],
   ["<3", "♡", "xoxo", ":D", "☺︎", "♪", "✿", "<33"],
   ["♥︎", "❤︎", "♡", "<3", "❥", "☻︎"],

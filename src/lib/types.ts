@@ -81,10 +81,11 @@ export type RelationshipEvent = {
   needsReview: boolean;
 };
 
-export const STAGE_KINDS = ["beginning", "closer", "steady", "strained", "distant", "repair", "other"] as const;
+export const STAGE_KINDS = ["friends", "talking", "dating", "exclusive", "engaged", "married", "break", "ended", "other"] as const;
 export type StageKind = (typeof STAGE_KINDS)[number];
-export const STAGE_KIND_LABEL: Record<StageKind, string> = { beginning: "Beginning", closer: "Growing closer", steady: "Steady", strained: "Strained", distant: "Distant", repair: "Repairing", other: "Other" };
-/** A stretch of the relationship as the AI reads it. An interpretation, not a fact. */
+export const STAGE_KIND_LABEL: Record<StageKind, string> = { friends: "Friends", talking: "Talking", dating: "Dating", exclusive: "Exclusive", engaged: "Engaged", married: "Married", break: "On a break", ended: "Broken up", other: "Other" };
+/** A stretch where the two had one status (friends, dating, exclusive, married…), starting at the
+ *  event that changed it. The AI's reading of the events, not a fact. */
 export type Stage = { id: string; start: string; end: string; kind: StageKind; label: string; why: string; confidence: number };
 
 export type Factor = {

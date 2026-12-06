@@ -5,7 +5,7 @@ import { addDays, formatDuration } from "@/lib/dates";
 import { behaviourCounts } from "@/lib/insights";
 import { sumStats } from "@/lib/stats";
 import { analysisCoverage, dailyStats, dayAnalyses, factorsBetween, getConversation, getProfile, listEvents, listStages, scores, stagesTried } from "@/lib/store";
-import { METRICS, STATUS_LABEL, type Metric } from "@/lib/types";
+import { METRICS, STAGE_KINDS, STATUS_LABEL, type Metric } from "@/lib/types";
 import { PageHeader } from "@/components/app-shell";
 import { Dashboard, type DashboardData } from "@/components/dashboard/dashboard";
 import { Card } from "@/components/ui";
@@ -66,6 +66,9 @@ export default async function Page() {
   const stats = sumStats([...dailyStats(conv.id, from90, last).values()]);
   const beh = behaviourCounts(conv.id, from90, last);
 
+  // Stages saved before they meant "status changes" have other kinds: hide them and look again.
+  const stages = listStages(conv.id);
+  const known = (k: string) => (STAGE_KINDS as readonly string[]).includes(k);
   const data: DashboardData = {
     rows,
     events: listEvents(conv.id).filter((e) => e.day <= last),
@@ -84,8 +87,8 @@ export default async function Page() {
       { label: "Avoided a hard topic", ...beh.avoided_topic },
     ],
     duetDays,
-    stages: listStages(conv.id),
-    autoDetectStages: !conv.isDemo && user.role !== "read" && rows.length >= 14 && !!getProfile(user.id)?.aiConsentAt && !stagesTried(conv.id),
+    stages: stages.filter((s) => known(s.kind)),
+    autoDetectStages: !conv.isDemo && user.role !== "read" && rows.length >= 14 && !!getProfile(user.id)?.aiConsentAt && (!stagesTried(conv.id) || stages.some((s) => !known(s.kind))),
     canEdit: user.role !== "read",
     isDemo: conv.isDemo,
     pendingDays: (() => { const c = analysisCoverage(conv.id); return c.days - c.analysed; })(),

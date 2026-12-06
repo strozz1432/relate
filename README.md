@@ -78,11 +78,11 @@ overrides the default. See `.env.example` for the other switches.
    resumed. Re-importing a newer export only analyses the new days.
 4. Explore **Overview**, **Timeline**, **AI Analyst** and **Reports**.
 
-The graph is striped with **stages**: after a reading, the AI divides the history into a few
-named stretches (growing closer, steady, strained, repairing and so on) from the weekly scores
-and the events already found. It is not shown messages for this. Stages are an interpretation:
-each can be tapped to see what happened in it, removed, or detected again
-(`src/lib/analysis/stages.ts`).
+The graph is striped with **stages**: after a reading, the AI looks through the events already
+found for moments the couple's status changed (friends, dating, exclusive, engaged, married, a
+break) and marks a stage from each one until the next. Ups and downs in mood are not stages, and
+finding none is a normal result. It is not shown messages for this. Stages are an interpretation:
+each can be removed, and detection can be run again (`src/lib/analysis/stages.ts`).
 
 Every page also has the bubble's **heart**: a small character that floats on the page, can be
 dragged anywhere and laughs when pressed. It starts as a baby and grows into a toddler and a kid

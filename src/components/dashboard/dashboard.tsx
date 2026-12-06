@@ -108,22 +108,21 @@ export function Dashboard({ data }: { data: DashboardData }) {
           </div>
           <div className="px-6 pb-5 pt-1 sm:px-7">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[13px] font-bold text-faint">Stages</span>
+              <span className="text-[13px] font-bold text-faint" title="The AI's reading of your events, not facts. Remove any that are wrong.">Stages (AI)</span>
               {stages.map((s) => (
                 <span key={s.id} className="inline-flex max-w-full items-center rounded-full bg-ink text-[13px] font-bold text-mute">
                   <button type="button" onClick={() => setSelection({ from: s.start, to: s.end, label: s.label })} title={`${s.why} (AI reading, ${s.confidence >= 0.7 ? "fairly confident" : s.confidence >= 0.4 ? "unsure" : "a guess"})`} className="inline-flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-full pl-3 pr-2.5 hover:text-paper">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: STAGE_COLOR[s.kind] }} aria-hidden />
-                    <span className="truncate">{s.label}</span>
+                    <span className="truncate">{s.label}{s.confidence < 0.4 ? "?" : ""}</span>
                     <span className="tnum shrink-0 font-semibold text-faint">{formatDay(s.start).replace(/ \d{4}$/, "")} to {formatDay(s.end)}</span>
                   </button>
                   {data.canEdit && <button type="button" onClick={() => removeStage(s.id)} aria-label={`Remove the stage ${s.label}`} title="Not right? Remove it" className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-faint hover:text-paper">×</button>}
                 </span>
               ))}
-              {detecting && <span className="text-[13px] font-semibold text-mute" role="status">The AI is working out the stages…</span>}
-              {!detecting && stages.length === 0 && <span className="text-[13px] text-faint">{data.isDemo ? "Shown once your own chat is analysed." : "None yet."}</span>}
+              {detecting && <span className="text-[13px] font-semibold text-mute" role="status">Looking for stages…</span>}
+              {!detecting && stages.length === 0 && !data.isDemo && <span className="text-[13px] text-faint">None found.</span>}
               {!detecting && data.canEdit && !data.isDemo && <button type="button" onClick={detect} className="h-9 cursor-pointer rounded-full px-3 text-[13px] font-bold text-paper underline underline-offset-4">{stages.length ? "Detect again" : "Detect stages"}</button>}
             </div>
-            {stages.length > 0 && <p className="mt-2 max-w-[80ch] text-[13px] leading-relaxed text-faint">Stages are the AI&apos;s reading of your scores and events, not facts. Tap one to see what happened in it, and remove any that are wrong.</p>}
             {stageError && <p role="alert" className="mt-2 text-[13px] font-semibold text-down">{stageError}</p>}
           </div>
           {selection && <div key={`${selection.from}-${selection.to}`} ref={(el) => { el?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }}><ExplainPanel selection={selection} onClose={() => setSelection(null)} /></div>}
@@ -140,7 +139,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
       </div>
 
       <section aria-label="Metrics" className="grid grid-cols-2 gap-[18px] sm:grid-cols-4 xl:grid-cols-7">
-        {METRICS.map((m, i) => {
+        {METRICS.map((m) => {
           const now = last[m];
           const diff = now - monthAgo[m];
           const on = series === m;
@@ -152,7 +151,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
               title={data.metricNotes[m] ?? METRIC_INFO[m].description}
               className={cx("cursor-pointer rounded-3xl px-3 py-5 text-center transition-colors hover:bg-raised", on ? "bg-raised ring-2 ring-inset ring-line-strong" : "bg-panel")}
             >
-              <Ring value={now} color={RING_COLORS[i]} />
+              <Ring value={now} color={now >= 70 ? "var(--color-up)" : "var(--color-down)"} />
               <span className="mt-2.5 block text-sm font-bold">{METRIC_INFO[m].label}</span>
               <span className={cx("tnum text-[13px] font-bold", toneOf(diff))}>{signed(diff)}</span>
             </button>
@@ -194,7 +193,6 @@ export function Dashboard({ data }: { data: DashboardData }) {
   );
 }
 
-const RING_COLORS = ["#ff2e4a", "#ff8a9b", "#f5f3f2", "#c8102e", "#ffc2cb", "#a3a09f", "#ff5d73"];
 
 function Ring({ value, color }: { value: number; color: string }) {
   const r = 30;

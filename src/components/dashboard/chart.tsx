@@ -14,7 +14,7 @@ type Bucket = "day" | "week" | "month" | "year";
 type Range = "3m" | "6m" | "1y" | "all";
 export type Selection = { from: string; to: string; label: string };
 /** The stripe colour of each kind of stage. */
-export const STAGE_COLOR: Record<StageKind, string> = { beginning: "#ff8a9b", closer: "#ff2e4a", steady: "#f5f3f2", strained: "#c8102e", distant: "#72706f", repair: "#ffc2cb", other: "#a3a09f" };
+export const STAGE_COLOR: Record<StageKind, string> = { friends: "#a3a09f", talking: "#ffc2cb", dating: "#ff8a9b", exclusive: "#ff2e4a", engaged: "#ff5d73", married: "#f5f3f2", break: "#72706f", ended: "#4a4a4d", other: "#a3a09f" };
 
 const RANGE_DAYS: Record<Range, number | null> = { "3m": 91, "6m": 182, "1y": 365, all: null };
 const yearStart = (d: string) => d.slice(0, 4) + "-01-01";
@@ -127,7 +127,7 @@ export function RelationshipChart({ rows, events, stages = [], series, onSeries,
     return () => el.removeEventListener("wheel", onWheel);
   }, [canZoom, viewKey, total, zoom]);
 
-  const { all, hiddenEvents } = useMemo(() => {
+  const all = useMemo(() => {
     const index = new Map(base.pts.map((p, i) => [p.key, i]));
     // Only events that moved the series on screen, each with how far it moved it.
     const scored = events
@@ -148,7 +148,7 @@ export function RelationshipChart({ rows, events, stages = [], series, onSeries,
       p.weight = Math.max(p.weight, Math.abs(x.fx) / top);
     }
     for (const p of pts) if (p.events.length) p.marker = p.value;
-    return { all: pts, hiddenEvents: visible.length - shown.size };
+    return pts;
   }, [base, events, bucket, series, expanded, winS, winE]);
 
   const { plotted, lo, hi, ticks } = useMemo(() => {
@@ -277,13 +277,7 @@ export function RelationshipChart({ rows, events, stages = [], series, onSeries,
           <span className="tnum shrink-0">{TICK[bucket](plotted.at(-1)!.key)}</span>
         </div>
       )}
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 pb-6 pt-4 text-[13px] font-semibold text-faint sm:px-7">
-        <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-up" /> {series === "overall" ? "good moment" : `raised ${METRIC_INFO[series].label.toLowerCase()}`}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-down" /> {series === "overall" ? "hard moment" : `lowered ${METRIC_INFO[series].label.toLowerCase()}`}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-paper/30" /><span className="size-2.5 rounded-full bg-paper" /> brighter mattered more</span>
-        <span>{expanded ? `Tap a point to see why it moved.${canZoom ? " Scroll or use + and − to zoom in." : ""}` : "Tap the graph to open it large, or a dot to read that event."}</span>
-        {hiddenEvents > 0 && <span>{hiddenEvents} smaller {hiddenEvents === 1 ? "event is" : "events are"} not marked{expanded ? "; zoom in to see them" : "; open the graph large to see more"}.</span>}
-      </p>
+      {expanded ? <p className="px-6 pb-6 pt-4 text-[13px] font-semibold text-faint sm:px-7">Tap a point to see why it moved.{canZoom ? " Scroll or use + and − to zoom in." : ""}</p> : <div className="pb-4" />}
     </div>
   );
 }

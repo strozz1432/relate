@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireUserPage } from "@/lib/auth";
 import { aiBackend, aiCompany } from "@/lib/analysis/llm";
 import { withAi } from "@/lib/analysis/credentials";
@@ -15,7 +16,8 @@ export const metadata = { title: "Settings" };
 
 export default async function Page() {
   const user = await requireUserPage();
-  const state = getProfile(user.id)!;
+  const state = getProfile(user.id);
+  if (!state?.onboardedAt) redirect("/bubbles");
   const conv = getConversation(user.id);
   if (user.role !== "owner") {
     return (

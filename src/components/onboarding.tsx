@@ -78,7 +78,7 @@ export function Onboarding({ ai }: { ai: AiStatus }) {
   if (!keyDone) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-6 py-8">
-        <header className="flex items-center justify-between"><Wordmark /></header>
+        <header className="flex items-center justify-between"><Wordmark /><SignOut /></header>
         <div className="my-auto py-10">
           <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.02em]">First, connect your AI key</h1>
           <p className="mt-2 leading-relaxed text-mute">Relate reads your chat with an AI model, and every bubble pays for its own reading with its own key. Without a key a bubble can&rsquo;t be created. It is never shared with other bubbles, and no one else&rsquo;s key is ever used for yours.</p>
@@ -95,7 +95,7 @@ export function Onboarding({ ai }: { ai: AiStatus }) {
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-6 py-8">
       <header className="flex items-center justify-between">
         <Wordmark />
-        <span className="tnum text-[13px] text-faint">{i + 1} of {STEPS.length}</span>
+        <span className="flex items-center gap-4"><span className="tnum text-[13px] text-faint">{i + 1} of {STEPS.length}</span><SignOut /></span>
       </header>
       <div className="mt-6 h-px w-full bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={i + 1} aria-label="Onboarding progress">
         <div className="h-px bg-paper transition-[width] duration-500 ease-[var(--ease-out-soft)]" style={{ width: `${((i + 1) / STEPS.length) * 100}%` }} />
@@ -157,4 +157,20 @@ export function Onboarding({ ai }: { ai: AiStatus }) {
       <p className="text-center text-[13px] text-faint">You can change any of these later in Settings.</p>
     </main>
   );
+}
+
+/** A way out for someone who created an account by mistake or does not have a key yet. */
+function SignOut() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  async function out() {
+    setBusy(true);
+    try {
+      await api("/api/auth/logout", { method: "POST", json: {} });
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  }
+  return <button type="button" onClick={out} disabled={busy} className="h-11 cursor-pointer rounded-full px-4 text-sm font-bold text-mute hover:bg-raised hover:text-paper">Sign out</button>;
 }

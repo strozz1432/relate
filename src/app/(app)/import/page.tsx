@@ -15,7 +15,9 @@ export default async function Page() {
   const user = await requireUserPage();
   if (user.role !== "owner") redirect("/dashboard");
   const conv = getConversation(user.id);
-  const { profile } = getProfile(user.id)!;
+  const state = getProfile(user.id);
+  if (!state?.onboardedAt) redirect("/bubbles");
+  const { profile } = state;
   const span = conv ? conversationSpan(conv.id) : null;
   const sources = conv && !conv.isDemo ? listSources(conv.id) : [];
   const telegramLive = !!db().prepare("SELECT 1 FROM telegram_links WHERE user_id = ? AND watched_chat_id IS NOT NULL AND enabled = 1").get(user.id);

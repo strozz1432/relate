@@ -44,7 +44,8 @@ export type OtherCredential = { kind: "openai"; secret: string; provider: Provid
 export type Credential = { kind: "api-key" | "claude-token"; secret: string } | OtherCredential | "server" | "none";
 const current = new AsyncLocalStorage<Credential>();
 export const withCredential = <T>(c: Credential, fn: () => T): T => current.run(c, fn);
-const cred = (): Credential => current.getStore() ?? "server";
+// Outside withCredential there is no access at all: the server's own must be asked for by name.
+const cred = (): Credential => current.getStore() ?? "none";
 
 let cached: Anthropic | null = null;
 const own = new Map<string, Anthropic>();
@@ -58,6 +59,7 @@ export function anthropic(): Anthropic {
     }
     return client;
   }
+  if (c !== "server") throw new AiError(noAi());
   return (cached ??= new Anthropic());
 }
 
@@ -315,6 +317,11 @@ type CliResult = { text: string; structured: unknown; stopReason: string | null;
  * One request through `claude -p`: our own system prompt, no tools, no plugins, hooks, MCP servers
  * or saved session. The prompt goes in on stdin, so message text never appears in the process list.
  */
+let isolated: string | null = null;
+function isolatedConfigDir(): string {
+  return (isolated ??= fs.mkdtempSync(path.join(os.tmpdir(), "relate-bubble-")));
+}
+
 function runClaudeCode(opts: { system: string; prompt: string; model: string; effort: Effort; maxTokens: number; jsonSchema?: unknown; signal?: AbortSignal }): Promise<CliResult> {
   const bin = claudeCodePath();
   if (!bin) throw new AiError(noAi());
@@ -327,7 +334,12 @@ function runClaudeCode(opts: { system: string; prompt: string; model: string; ef
   // A bubble's own subscription token replaces the server's sign-in for this one request.
   const c = cred();
   const mine = typeof c === "object" && c.kind === "claude-token";
-  if (mine) env.CLAUDE_CODE_OAUTH_TOKEN = c.secret;
+  if (mine) {
+    env.CLAUDE_CODE_OAUTH_TOKEN = c.secret;
+    // With an empty settings folder the program has no stored sign-in to fall back on, so a
+    // bubble's bad or expired token fails instead of quietly using the server's account.
+    env.CLAUDE_CONFIG_DIR = isolatedConfigDir();
+  } else if (c !== "server") throw new AiError(noAi());
 
   return new Promise<CliResult>((resolve, reject) => {
     const child = spawn(bin, args, { cwd: emptyDir(), env, stdio: ["pipe", "pipe", "pipe"], signal: opts.signal });

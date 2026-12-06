@@ -16,9 +16,12 @@ const MOOD_PHRASE: Record<string, string> = { warm: "Warm", playful: "Playful", 
 
 export default async function Page() {
   const user = await requireUserPage();
+  // A page renders alongside its layout, so the layout's redirect does not protect it.
+  const state = getProfile(user.id);
+  if (!state?.onboardedAt) redirect("/bubbles");
   const conv = getConversation(user.id);
   if (!conv) redirect("/import");
-  const { profile } = getProfile(user.id)!;
+  const { profile } = state;
   const rows = scores(conv.id);
 
   if (rows.length === 0) {

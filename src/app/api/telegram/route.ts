@@ -1,14 +1,20 @@
 import { headers } from "next/headers";
 import { z } from "zod";
-import { requireOwner, route } from "@/lib/auth";
+import { HttpError, requireOwner, route } from "@/lib/auth";
+import { mayUseServer } from "@/lib/analysis/credentials";
 import { body, session } from "@/lib/api";
 import { setupWebhook, telegramStatus, unlinkTelegram, watchChat } from "@/lib/telegram";
 
+/**
+ * The address Telegram should deliver to. It comes from the server's configuration, never from
+ * the request: the request's Host headers can be set by whoever sends it, and the bot would
+ * then be pointed, with its secret, at an address of their choosing.
+ */
 async function origin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
-  const local = /^(localhost|127\.|\[::1\])/.test(host);
-  return `${h.get("x-forwarded-proto") ?? (local ? "http" : "https")}://${host}`;
+  const set = process.env.PUBLIC_URL?.trim().replace(/\/+$/, "");
+  if (set) return set;
+  const host = (await headers()).get("host") ?? "";
+  return /^(localhost|127\.|\[::1\])/.test(host) ? `http://${host}` : "";
 }
 
 export const GET = route(async (req) => {
@@ -27,7 +33,11 @@ export const POST = route(async (req) => {
   const { user } = await session(req);
   requireOwner(user);
   const input = await body(req, Schema);
-  if (input.action === "setup") await setupWebhook(await origin());
+  if (input.action === "setup") {
+    // The bot is one per server, so only the person running the server may point it somewhere.
+    if (!mayUseServer(user.id)) throw new HttpError(403, "Only the person who runs this server can switch the bot on.");
+    await setupWebhook(await origin());
+  }
   if (input.action === "watch") watchChat(user.id, input.chatId, input.tz);
   if (input.action === "unlink") unlinkTelegram(user.id);
   return Response.json(await telegramStatus(user.id, await origin()));

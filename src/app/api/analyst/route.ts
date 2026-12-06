@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { HttpError, route } from "@/lib/auth";
+import { HttpError, route, requireOwner } from "@/lib/auth";
 import { body, workspace } from "@/lib/api";
 import { runAnalyst, type AnalystEvent } from "@/lib/analysis/analyst";
 import { aiCompany, aiConfigured, describeAiError, noAi } from "@/lib/analysis/llm";
@@ -20,7 +20,9 @@ export const GET = route(async (req) => {
 });
 
 export const DELETE = route(async (req) => {
-  const { conv } = await workspace(req);
+  const { user, conv } = await workspace(req);
+  // The thread belongs to the bubble; only its owner may wipe it.
+  requireOwner(user);
   db().prepare("DELETE FROM analyst_messages WHERE conversation_id = ?").run(conv.id);
   return Response.json({ ok: true });
 });

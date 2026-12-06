@@ -78,7 +78,7 @@ export async function telegramStatus(userId: string, origin: string): Promise<Te
 }
 
 export async function setupWebhook(origin: string) {
-  if (!origin.startsWith("https://")) throw new HttpError(409, "Telegram only delivers to a public https address, so the bot cannot be switched on from this address. Use the app on its server.");
+  if (!origin.startsWith("https://")) throw new HttpError(409, "Telegram only delivers to a public https address. Set PUBLIC_URL in the server's settings to this site's https address, then try again.");
   await tg("setWebhook", { url: `${origin}/api/telegram/webhook`, secret_token: webhookSecret(), allowed_updates: UPDATES, drop_pending_updates: true });
 }
 
@@ -179,8 +179,15 @@ export async function handleUpdate(u: Update) {
       await tg("sendMessage", { chat_id: m.chat.id, text: "This bot belongs to a private Relate server. To link it, open Settings on the website and use the link shown there." }).catch(() => {});
       return;
     }
+    // A Telegram account already linked to someone else's Relate account is never moved by a
+    // link: otherwise sending a person your link and having them press Start would hand you
+    // their chats. They must unlink on the website first.
+    const taken = db().prepare("SELECT 1 FROM telegram_links WHERE tg_user_id = ? AND user_id != ?").get(String(m.from.id), row.user_id);
+    if (taken) {
+      await tg("sendMessage", { chat_id: m.chat.id, text: "This Telegram account is already linked to a different Relate account, so nothing was changed. If you meant to move it, first unlink it in that account's Settings on the website. If someone else sent you this link, ignore it." }).catch(() => {});
+      return;
+    }
     db().transaction(() => {
-      db().prepare("DELETE FROM telegram_links WHERE tg_user_id = ? AND user_id != ?").run(String(m.from!.id), row.user_id);
       db().prepare("UPDATE telegram_links SET tg_user_id = ?, tg_name_enc = ?, link_code = NULL, code_at = NULL WHERE user_id = ?").run(String(m.from!.id), encrypt(fullName(m.from!)), row.user_id);
     })();
     await tg("sendMessage", { chat_id: m.chat.id, text: "Linked to your Relate account.\n\nNext, in Telegram: Settings > Telegram Business > Chatbots, enter this bot's username, and choose which chats it may access. Then go back to the website to pick the chat to save." }).catch(() => {});

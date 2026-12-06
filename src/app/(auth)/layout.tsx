@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { Wordmark } from "@/components/wordmark";
+import { Waves } from "@/components/wave-background";
 
 // The line on the left is an illustration of the product's main graph, not data.
 const PATH = "M0 150 C40 140 70 120 110 112 S180 96 215 92 S262 86 280 150 S300 196 322 188 S352 120 384 108 S452 84 490 78 S560 60 600 54";
@@ -28,8 +29,10 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         </div>
         <p className="text-[13px] font-bold opacity-70">Your messages are stored encrypted on this server and are never shown to another account.</p>
       </section>
-      <section className="flex flex-col justify-center px-6 py-12 sm:px-12">
-        <div className="mx-auto w-full max-w-[360px]">
+      <section className="relative flex flex-col justify-center overflow-hidden px-6 py-12 sm:px-12">
+        {/* Lines that part around hearts; faded out behind the form so it stays easy to read. */}
+        <Waves className="[mask-image:radial-gradient(ellipse_260px_300px_at_center,transparent_0,transparent_70%,black_135%)]" />
+        <div className="relative mx-auto w-full max-w-[360px]">
           <Wordmark className="mb-10 lg:hidden" />
           {children}
         </div>

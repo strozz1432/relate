@@ -6,6 +6,7 @@ import { behaviourCounts } from "@/lib/insights";
 import { sumStats } from "@/lib/stats";
 import { analysisCoverage, dailyStats, dayAnalyses, factorsBetween, getConversation, getProfile, listEvents, listStages, scores, stagesTried } from "@/lib/store";
 import { METRICS, STAGE_KINDS, STATUS_LABEL, type Metric } from "@/lib/types";
+import { hasVault, thoughtMarks, withThoughts } from "@/lib/thoughts";
 import { PageHeader } from "@/components/app-shell";
 import { Dashboard, type DashboardData } from "@/components/dashboard/dashboard";
 import { Card } from "@/components/ui";
@@ -22,7 +23,8 @@ export default async function Page() {
   const conv = getConversation(user.id);
   if (!conv) redirect("/import");
   const { profile } = state;
-  const rows = scores(conv.id);
+  // Private thoughts lower the score for everyone in the bubble; only their author is told where.
+  const rows = withThoughts(conv.id, scores(conv.id));
 
   if (rows.length === 0) {
     return (
@@ -90,6 +92,7 @@ export default async function Page() {
     stages: stages.filter((s) => known(s.kind)),
     autoDetectStages: !conv.isDemo && user.role !== "read" && rows.length >= 14 && !!getProfile(user.id)?.aiConsentAt && (!stagesTried(conv.id) || stages.some((s) => !known(s.kind))),
     canEdit: user.role !== "read",
+    thoughts: { hasVault: hasVault(user.actorId), marks: thoughtMarks(conv.id, user.actorId) },
     isDemo: conv.isDemo,
     pendingDays: (() => { const c = analysisCoverage(conv.id); return c.days - c.analysed; })(),
   };

@@ -84,6 +84,14 @@ break) and marks a stage from each one until the next. Ups and downs in mood are
 finding none is a normal result. It is not shown messages for this. Stages are an interpretation:
 each can be removed, and detection can be run again (`src/lib/analysis/stages.ts`).
 
+**Private thoughts** are worries one person writes for themselves. They are locked with a second
+password: the key is derived from it and never stored, so the text cannot be read by the partner,
+from the database, or by whoever runs the server, and a forgotten password cannot be recovered
+(the thoughts can only be erased). Each thought lowers the score on its day and fades over a week.
+Everyone in the bubble sees that dip; only the author sees a marker on it, which opens with the
+password. The author can ask the AI for help with one thought; only that thought is sent
+(`src/lib/thoughts.ts`, `src/lib/analysis/thought-help.ts`).
+
 Every page also has the bubble's **heart**: a small character that floats on the page, can be
 dragged anywhere and laughs when pressed. It starts as a baby and grows into a toddler and a kid
 through every scored day of the history, shrinks back after hard stretches, and can be named and

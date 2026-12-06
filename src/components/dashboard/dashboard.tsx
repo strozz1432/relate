@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { formatDay, formatDayShort } from "@/lib/dates";
 import { CATEGORY_INFO, METRIC_INFO, METRICS, type Metric, type Person, type RelationshipEvent, type ScoreRow, type Stage } from "@/lib/types";
 import { useEvidence } from "../evidence";
-import { ArrowDown, ArrowUp, Minus } from "lucide-react";
+import { ArrowDown, ArrowUp, Lock, Minus } from "lucide-react";
+import type { ThoughtMark } from "@/lib/thoughts";
+import { PrivateThoughts } from "../private-thoughts";
 import { api, cx, Panel } from "../ui";
 import { OverHeart } from "../heart-pet";
 import { RelationshipChart, type Selection, type Series } from "./chart";
@@ -28,6 +31,8 @@ export type DashboardData = {
   autoDetectStages: boolean;
   canEdit: boolean;
   isDemo: boolean;
+  /** The viewer's own private thoughts: whether a password is set, and where they sit. */
+  thoughts: { hasVault: boolean; marks: ThoughtMark[] };
 };
 
 export function Dashboard({ data }: { data: DashboardData }) {
@@ -39,6 +44,11 @@ export function Dashboard({ data }: { data: DashboardData }) {
   const [stages, setStages] = useState(data.stages);
   const [detecting, setDetecting] = useState(false);
   const [stageError, setStageError] = useState<string | null>(null);
+  const router = useRouter();
+  const [mine, setMine] = useState(data.thoughts);
+  const [thoughtsOpen, setThoughtsOpen] = useState<{ day: string | null } | null>(null);
+  const thoughtDays = useMemo(() => mine.marks.map((m) => m.day), [mine]);
+  const openThought = useCallback((day: string) => setThoughtsOpen({ day }), []);
   const detect = useCallback(async () => {
     setDetecting(true);
     setStageError(null);
@@ -87,6 +97,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
 
   return (
     <div className="space-y-[18px]">
+      <PrivateThoughts open={!!thoughtsOpen} onClose={() => setThoughtsOpen(null)} hasVault={mine.hasVault} focusDay={thoughtsOpen?.day ?? null} lastDay={last.day}
+        onMarks={(marks, hasVault) => { setMine({ hasVault, marks }); router.refresh(); }} />
       <div className="grid gap-[18px] lg:grid-cols-[340px_1fr]">
         <section data-bump className="wash anim-rise flex min-h-[300px] flex-col justify-between rounded-card p-7 text-[#09090a] lg:min-h-[420px]">
           <p className="text-sm font-bold opacity-75">{names.self} &amp; {names.partner} · {formatDay(last.day)}</p>
@@ -104,7 +116,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
         {expanded && <div className="anim-fade fixed inset-0 z-[44] bg-black/70" onClick={() => setExpanded(false)} aria-hidden />}
         <section className={cx("min-w-0 rounded-card bg-panel", expanded && "scroll-quiet fixed inset-2 z-[45] overflow-y-auto shadow-2xl sm:inset-4")} role={expanded ? "dialog" : undefined} aria-label={expanded ? "Graph, enlarged" : undefined}>
           <div ref={chartRef} className="scroll-mt-6">
-            <RelationshipChart rows={data.rows} events={data.events} stages={stages} series={series} onSeries={setSeries} selection={selection} onSelect={setSelection} expanded={expanded} onExpand={(v) => { setExpanded(v); if (!v) setSelection(null); }} />
+            <RelationshipChart thoughtDays={thoughtDays} onThought={openThought} rows={data.rows} events={data.events} stages={stages} series={series} onSeries={setSeries} selection={selection} onSelect={setSelection} expanded={expanded} onExpand={(v) => { setExpanded(v); if (!v) setSelection(null); }} />
           </div>
           <div className="px-6 pb-5 pt-1 sm:px-7">
             <div className="flex flex-wrap items-center gap-2">
@@ -123,6 +135,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
               {!detecting && stages.length === 0 && !data.isDemo && <span className="text-[13px] text-faint">None found.</span>}
               {!detecting && data.canEdit && !data.isDemo && <button type="button" onClick={detect} className="h-9 cursor-pointer rounded-full px-3 text-[13px] font-bold text-paper underline underline-offset-4">{stages.length ? "Detect again" : "Detect stages"}</button>}
             </div>
+            {data.canEdit && <button type="button" onClick={() => setThoughtsOpen({ day: null })} className="mt-3 inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-ink px-3.5 text-[13px] font-bold text-mute hover:text-paper"><Lock className="size-3.5" strokeWidth={2.5} /> Private thoughts</button>}
             {stageError && <p role="alert" className="mt-2 text-[13px] font-semibold text-down">{stageError}</p>}
           </div>
           {selection && <div key={`${selection.from}-${selection.to}`} ref={(el) => { el?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }}><ExplainPanel selection={selection} onClose={() => setSelection(null)} /></div>}

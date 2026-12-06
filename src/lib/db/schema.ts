@@ -89,6 +89,25 @@ CREATE TABLE IF NOT EXISTS stages (
 );
 CREATE INDEX IF NOT EXISTS stages_conv ON stages(conversation_id, start_day);
 
+-- Private thoughts. The text is locked with a key made from the author's second password, which
+-- is not stored anywhere; only the day and weight are readable, because they lower the score.
+CREATE TABLE IF NOT EXISTS thought_vaults (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  salt TEXT NOT NULL,
+  verifier TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS private_thoughts (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  weight INTEGER NOT NULL,
+  data_enc TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS private_thoughts_conv ON private_thoughts(conversation_id, day);
+
 -- A bubble's own AI key, encrypted: an Anthropic API key, a Claude subscription token, or a
 -- key for another service (config then holds which service and which model).
 CREATE TABLE IF NOT EXISTS ai_keys (

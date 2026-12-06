@@ -29,7 +29,7 @@ const LABEL: Record<Bucket, (d: string) => string> = {
 const TICK: Record<Bucket, (d: string) => string> = { day: formatDayShort, week: formatDayShort, month: formatMonthShort, year: (d) => d.slice(0, 4) };
 
 /** net: summed effect of the marked events on the series shown. weight: 0..1, how much the biggest of them mattered. */
-type Point = { key: string; value: number; delta: number | null; prev?: number; events: RelationshipEvent[]; net: number; weight: number; marker?: number; bar?: [number, number] };
+type Point = { key: string; value: number; delta: number | null; prev?: number; events: RelationshipEvent[]; net: number; weight: number; marker?: number; bar?: [number, number]; thought?: number };
 
 /** How far an event pushed the series on screen. Zero means it did not touch that metric. */
 function effectOn(e: RelationshipEvent, series: Series): number {
@@ -50,7 +50,9 @@ function bucketize(rows: ScoreRow[], bucket: Bucket, series: Series): { key: str
   return [...groups].map(([key, vs]) => ({ key, value: +(vs.reduce((a, b) => a + b, 0) / vs.length).toFixed(1) }));
 }
 
-export function RelationshipChart({ rows, events, stages = [], series, onSeries, selection, onSelect, expanded, onExpand }: { expanded: boolean; onExpand: (v: boolean) => void; rows: ScoreRow[]; events: RelationshipEvent[]; stages?: Stage[]; series: Series; onSeries: (s: Series) => void; selection: Selection | null; onSelect: (s: Selection | null) => void }) {
+const NO_DAYS: string[] = [];
+
+export function RelationshipChart({ thoughtDays = NO_DAYS, onThought, rows, events, stages = [], series, onSeries, selection, onSelect, expanded, onExpand }: { thoughtDays?: string[]; onThought?: (day: string) => void; expanded: boolean; onExpand: (v: boolean) => void; rows: ScoreRow[]; events: RelationshipEvent[]; stages?: Stage[]; series: Series; onSeries: (s: Series) => void; selection: Selection | null; onSelect: (s: Selection | null) => void }) {
   const { showEvent } = useEvidence();
   const span = rows.length ? diffDays(rows[0].day, rows.at(-1)!.day) : 0;
   const [bucket, setBucket] = useState<Bucket>(span > 500 ? "week" : "day");
@@ -148,8 +150,14 @@ export function RelationshipChart({ rows, events, stages = [], series, onSeries,
       p.weight = Math.max(p.weight, Math.abs(x.fx) / top);
     }
     for (const p of pts) if (p.events.length) p.marker = p.value;
+    // The viewer's own private thoughts: a ring on the line where each one sits.
+    const lastKey = pts.at(-1)?.key;
+    for (const day of thoughtDays) {
+      const i = index.get(START[bucket](day)) ?? (lastKey && START[bucket](day) > lastKey ? pts.length - 1 : undefined);
+      if (i != null) pts[i].thought = pts[i].value;
+    }
     return pts;
-  }, [base, events, bucket, series, expanded, winS, winE]);
+  }, [base, events, bucket, series, expanded, winS, winE, thoughtDays]);
 
   const { plotted, lo, hi, ticks } = useMemo(() => {
     const data = all.slice(winS, winE + 1);
@@ -242,6 +250,22 @@ export function RelationshipChart({ rows, events, stages = [], series, onSeries,
             </Bar>
             {comparing && <Line dataKey="prev" stroke="var(--color-faint)" strokeWidth={1.5} strokeDasharray="2 6" strokeLinecap="round" dot={false} activeDot={false} connectNulls isAnimationActive={false} />}
             <Area dataKey="value" type="monotone" stroke="url(#health-line)" strokeWidth={2} strokeLinecap="round" fill="url(#health-fill)" dot={false} activeDot={{ r: 5, fill: "var(--color-paper)", stroke: "var(--color-panel)", strokeWidth: 3 }} isAnimationActive={false} />
+            <Scatter
+              dataKey="thought"
+              isAnimationActive={false}
+              shape={(props: unknown) => {
+                const { cx: x, cy: y, payload } = props as { cx: number; cy: number; payload: Point };
+                if (payload.thought == null || y == null) return <g />;
+                return (
+                  <g role="button" tabIndex={0} aria-label={`Your private thought, ${LABEL[bucket](payload.key)}. Opens with your password.`} style={{ cursor: "pointer" }}
+                    onClick={(e) => { e.stopPropagation(); onThought?.(payload.key); }} onKeyDown={(e) => { if (e.key === "Enter") onThought?.(payload.key); }}>
+                    <circle cx={x} cy={y} r={15} fill="transparent" />
+                    <circle cx={x} cy={y} r={8} fill="var(--color-panel)" stroke="var(--color-paper)" strokeWidth={2} />
+                    <circle cx={x} cy={y} r={2.5} fill="var(--color-paper)" />
+                  </g>
+                );
+              }}
+            />
             <Scatter
               dataKey="marker"
               isAnimationActive={false}

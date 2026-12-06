@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireUserPage } from "@/lib/auth";
+import { addDays, formatDuration } from "@/lib/dates";
+import { behaviourCounts } from "@/lib/insights";
+import { sumStats } from "@/lib/stats";
+import { analysisCoverage, dailyStats, dayAnalyses, factorsBetween, getConversation, getProfile, listEvents, scores } from "@/lib/store";
+import { METRICS, STATUS_LABEL, type Metric } from "@/lib/types";
+import { PageHeader } from "@/components/app-shell";
+import { Dashboard, type DashboardData } from "@/components/dashboard/dashboard";
+import { Card } from "@/components/ui";
+
+export const metadata = { title: "Overview" };
+
+const MOOD_PHRASE: Record<string, string> = { warm: "Warm", playful: "Playful", neutral: "Even", mixed: "Mixed", tense: "Tense", cold: "Cool", hostile: "Hostile" };
+
+export default async function Page() {
+  const user = await requireUserPage();
+  const conv = getConversation(user.id);
+  if (!conv) redirect("/import");
+  const { profile } = getProfile(user.id)!;
+  const rows = scores(conv.id);
+
+  if (rows.length === 0) {
+    return (
+      <>
+        <PageHeader title="Overview" />
+        <Card className="p-8">
+          <h2 className="page-title">Your conversation is imported but not analysed yet</h2>
+          <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-mute">Scores, events and the graph appear once the AI has read the messages. Nothing is shown until then, because nothing here is estimated or made up.</p>
+          <Link href="/import" className="mt-5 inline-flex h-10 items-center rounded-lg bg-paper px-4 text-sm font-medium text-ink hover:bg-white">Go to analysis</Link>
+        </Card>
+      </>
+    );
+  }
+
+  const last = rows.at(-1)!.day;
+  const d30 = addDays(last, -29);
+  const avg = (from: string, to: string) => {
+    const xs = rows.filter((r) => r.day >= from && r.day <= to);
+    return xs.length >= 7 ? xs.reduce((s, r) => s + r.overall, 0) / xs.length : null;
+  };
+  const cur = avg(d30, last);
+  const prev = avg(addDays(d30, -30), addDays(d30, -1));
+
+  // The biggest single reason each metric moved in the last 30 days, in the AI's own words.
+  const metricNotes = Object.fromEntries(METRICS.map((m) => [m, null])) as Record<Metric, string | null>;
+  const best = {} as Record<Metric, number>;
+  for (const { factors } of factorsBetween(conv.id, d30, last)) {
+    for (const f of factors) {
+      if (f.kind === "quiet" && metricNotes[f.metric]) continue;
+      if (Math.abs(f.delta) > (best[f.metric] ?? 0)) { best[f.metric] = Math.abs(f.delta); metricNotes[f.metric] = f.label; }
+    }
+  }
+
+  const moods = dayAnalyses(conv.id, addDays(last, -13), last).map((d) => d.data.mood).filter((m) => m !== "neutral");
+  const tally = new Map<string, number>();
+  for (const m of moods) tally.set(m, (tally.get(m) ?? 0) + 1);
+  const topMood = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "neutral";
+
+  const duetDays = Math.min(90, rows.length);
+  const from90 = addDays(last, -duetDays + 1);
+  const stats = sumStats([...dailyStats(conv.id, from90, last).values()]);
+  const beh = behaviourCounts(conv.id, from90, last);
+
+  const data: DashboardData = {
+    rows,
+    events: listEvents(conv.id).filter((e) => e.day <= last),
+    duration: profile.startedOn ? formatDuration(profile.startedOn, last) : null,
+    status: STATUS_LABEL[profile.status],
+    mood: MOOD_PHRASE[topMood],
+    monthChange: rows.length > 30 ? rows.at(-1)!.overall - rows.at(-31)!.overall : null,
+    monthAvgChange: cur != null && prev != null ? cur - prev : null,
+    metricNotes,
+    duet: [
+      { label: "Messages sent", ...stats.messages },
+      { label: "Conversations started", ...stats.initiations },
+      { label: "Started affection", ...beh.initiated_affection },
+      { label: "Apologised", ...beh.apologised },
+      { label: "Tried to resolve", ...beh.attempted_resolution },
+      { label: "Avoided a hard topic", ...beh.avoided_topic },
+    ],
+    duetDays,
+    pendingDays: (() => { const c = analysisCoverage(conv.id); return c.days - c.analysed; })(),
+  };
+
+  return <Dashboard data={data} />;
+}

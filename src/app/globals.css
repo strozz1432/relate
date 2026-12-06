@@ -196,3 +196,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .over-heart, .pet-float, .pet-tickle, .pet-pop { animation: none; }
 }
+
+/* A page must never be wider than the screen: on a phone that shrinks everything and pushes
+   fixed things, like the heart, out of sight. */
+html, body { overflow-x: clip; }

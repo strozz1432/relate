@@ -52,14 +52,14 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export function Segmented<T extends string>({ value, onChange, options, label, size = "md" }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string; size?: "sm" | "md" }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full bg-ink p-1">
+    <div role="radiogroup" aria-label={label} className="scroll-quiet inline-flex max-w-full overflow-x-auto rounded-full bg-ink p-1">
       {options.map((o) => (
         <button
           key={o.value}
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cx("cursor-pointer rounded-full font-bold transition-colors", size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3.5 text-[13px]", value === o.value ? "bg-line-strong text-paper" : "text-faint hover:text-paper")}
+          className={cx("shrink-0 cursor-pointer whitespace-nowrap rounded-full font-bold transition-colors", size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3.5 text-[13px]", value === o.value ? "bg-line-strong text-paper" : "text-faint hover:text-paper")}
         >
           {o.label}
         </button>

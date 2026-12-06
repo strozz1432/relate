@@ -66,6 +66,15 @@ const MOOD_LINE: Record<Mood, string> = {
   worried: "A bit worried. The last few days were harder.",
   sad: "Sad. Something hurt lately.",
 };
+/**
+ * The part of the page that is actually on screen. On a phone a page that is slightly too wide
+ * makes the window report more room than the screen shows, which would park the heart out of sight.
+ */
+function view() {
+  const v = window.visualViewport;
+  const root = document.documentElement;
+  return { w: Math.min(window.innerWidth, v?.width ?? Infinity, root.clientWidth || Infinity, window.screen?.width || Infinity), h: Math.min(window.innerHeight, v?.height ?? Infinity) };
+}
 const POS_KEY = "relate-heart-pos";
 const HIDDEN_KEY = "relate-heart-hidden";
 const MENU_W = 312;
@@ -107,8 +116,8 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
   const root = useRef<HTMLDivElement>(null);
 
   const clamp = useCallback((x: number, y: number) => ({
-    x: Math.max(4, Math.min(window.innerWidth - width - 4, x)),
-    y: Math.max(4, Math.min(window.innerHeight - height - 4, y)),
+    x: Math.max(4, Math.min(view().w - width - 4, x)),
+    y: Math.max(4, Math.min(view().h - height - 4, y)),
   }), [width, height]);
 
   // Where it was left last time, kept as a share of the window so it survives a resize.
@@ -120,7 +129,7 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
         if (saved && typeof saved.fx === "number" && typeof saved.fy === "number") { fx = saved.fx; fy = saved.fy; }
         setHidden(localStorage.getItem(HIDDEN_KEY) === "1");
       } catch { /* private mode: it just starts in the corner */ }
-      setPos(clamp(fx * (window.innerWidth - width), fy * (window.innerHeight - height)));
+      setPos(clamp(fx * (view().w - width), fy * (view().h - height)));
     };
     const frame = requestAnimationFrame(place);
     window.addEventListener("resize", place);
@@ -145,7 +154,7 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
   }
   function remember(p: { x: number; y: number }) {
     busy.current = false;
-    const spot = { fx: Math.min(1, Math.max(0, p.x / Math.max(1, window.innerWidth - width))), fy: Math.min(1, Math.max(0, p.y / Math.max(1, window.innerHeight - height))) };
+    const spot = { fx: Math.min(1, Math.max(0, p.x / Math.max(1, view().w - width))), fy: Math.min(1, Math.max(0, p.y / Math.max(1, view().h - height))) };
     shared.current = spot;
     try { localStorage.setItem(POS_KEY, JSON.stringify(spot)); } catch { /* not saved, nothing lost */ }
     if (canEdit) send({ pos: spot }).catch(() => { /* it stays where it is here; the next move tries again */ });
@@ -167,7 +176,7 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
         if (now.pos && (now.pos.fx !== shared.current?.fx || now.pos.fy !== shared.current?.fy)) {
           shared.current = now.pos;
           setGliding(true);
-          setPos(clamp(now.pos.fx * (window.innerWidth - width), now.pos.fy * (window.innerHeight - height)));
+          setPos(clamp(now.pos.fx * (view().w - width), now.pos.fy * (view().h - height)));
           setTimeout(() => setGliding(false), 800);
         }
         if (fresh) laugh();
@@ -193,11 +202,11 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
       if (!p) return;
       const dt = Math.min(0.032, (now - last) / 1000);
       last = now;
-      const boxes = solids.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.bottom > 0 && b.top < window.innerHeight);
+      const boxes = solids.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.bottom > 0 && b.top < view().h);
       const free = boxes.filter((b) => !hits(p.x, p.y, b));
       let x = p.x + vx * dt, y = p.y;
       for (const b of free) if (hits(x, y, b)) { x = vx > 0 ? b.left - width + pad : b.right - pad; vx = -vx * BOUNCE; }
-      const maxX = window.innerWidth - width - 4, maxY = window.innerHeight - height - 4;
+      const maxX = view().w - width - 4, maxY = view().h - height - 4;
       if (x < 4) { x = 4; vx = Math.abs(vx) * BOUNCE; } else if (x > maxX) { x = maxX; vx = -Math.abs(vx) * BOUNCE; }
       y += vy * dt;
       for (const b of free) if (hits(x, y, b)) { y = vy > 0 ? b.top - height + pad : b.bottom - pad; vy = -vy * BOUNCE; }
@@ -293,8 +302,8 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
   const face: Face = laughing ? "laugh" : down ? "sad" : "calm";
   // Something chosen earlier that it has since shrunk out of is simply not drawn.
   const worn = wearing.filter((id) => CLOTHES.find((c) => c.id === id)!.stage <= stageIndex);
-  const above = pos.y > window.innerHeight / 2;
-  const menuLeft = Math.max(8 - pos.x, Math.min(window.innerWidth - MENU_W - 8 - pos.x, width / 2 - MENU_W / 2));
+  const above = pos.y > view().h / 2;
+  const menuLeft = Math.max(8 - pos.x, Math.min(view().w - MENU_W - 8 - pos.x, width / 2 - MENU_W / 2));
   const shrunk = pet ? pet.peak - pet.points > 3 : false;
 
   return (

@@ -107,7 +107,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
         })}
       </section>
 
-      <div className="grid gap-[18px] lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid gap-[18px] lg:grid-cols-[1.2fr_1fr] [&>*]:min-w-0">
         <Panel title="Recent events" right={<Link href="/timeline" className="rounded-full bg-raised px-3.5 py-1.5 text-[13px] font-bold text-mute hover:text-paper">Full timeline</Link>}>
           {recent.length === 0 ? <p className="text-mute">No significant events have been detected.</p> : (
             <ul className="-mx-2">

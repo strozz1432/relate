@@ -10,16 +10,16 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   if (await currentUser()) redirect("/");
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <section className="wash relative m-4 hidden flex-col justify-between overflow-hidden rounded-[36px] p-12 text-[#17131f] lg:flex">
+      <section className="wash relative m-4 hidden flex-col justify-between overflow-hidden rounded-[36px] p-12 text-[#09090a] lg:flex">
         <Wordmark size="lg" dark />
         <div>
           <svg viewBox="0 0 600 240" className="w-full max-w-[600px] overflow-visible" role="img" aria-label="Illustration: a line that rises, dips sharply, and recovers">
-            <path d={PATH} fill="none" stroke="#17131f" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2400" style={{ animation: "draw 2.4s var(--ease-out-soft) 0.2s both" }} />
+            <path d={PATH} fill="none" stroke="#09090a" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2400" style={{ animation: "draw 2.4s var(--ease-out-soft) 0.2s both" }} />
             <g className="anim-fade" style={{ animationDelay: "1.5s" }}>
-              <circle cx="280" cy="150" r="6" fill="#17131f" stroke="#fff" strokeWidth="2" />
-              <text x="296" y="216" fill="#17131f" fontSize="14" fontWeight="700">Argument, 23 Sep</text>
-              <circle cx="384" cy="108" r="6" fill="#fff" stroke="#17131f" strokeWidth="2" />
-              <text x="400" y="136" fill="#17131f" fontSize="14" fontWeight="700">Made up, 28 Sep</text>
+              <circle cx="280" cy="150" r="6" fill="#09090a" stroke="#fff" strokeWidth="2" />
+              <text x="296" y="216" fill="#09090a" fontSize="14" fontWeight="700">Argument, 23 Sep</text>
+              <circle cx="384" cy="108" r="6" fill="#fff" stroke="#09090a" strokeWidth="2" />
+              <text x="400" y="136" fill="#09090a" fontSize="14" fontWeight="700">Made up, 28 Sep</text>
             </g>
           </svg>
           <h1 className="mt-12 max-w-[16ch] text-[46px] font-extrabold leading-[1.02] tracking-[-0.04em]">How the two of you have changed, in your own words.</h1>

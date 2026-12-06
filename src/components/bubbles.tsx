@@ -11,10 +11,10 @@ import { Wordmark } from "./wordmark";
 const ROLE = { owner: "Yours", edit: "Can edit", read: "View only" };
 // Each bubble gets its own tint so they are easy to tell apart at a glance.
 const TINTS = [
-  "linear-gradient(160deg, var(--color-rose) 0%, var(--color-violet) 55%, var(--color-them) 100%)",
-  "linear-gradient(160deg, var(--color-you) 0%, #ff9f6b 55%, var(--color-rose) 100%)",
-  "linear-gradient(160deg, var(--color-up) 0%, var(--color-them) 60%, var(--color-violet) 100%)",
-  "linear-gradient(160deg, var(--color-violet) 0%, var(--color-rose) 60%, var(--color-you) 100%)",
+  "#ff2e4a",
+  "#f5f3f2",
+  "#ff8a9b",
+  "#c8102e",
 ];
 
 export function Bubbles({ bubbles, hasOwn, email, coffee }: { bubbles: Bubble[]; hasOwn: boolean; email: string; coffee?: string | null }) {

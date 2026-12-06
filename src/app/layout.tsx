@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "See how a relationship has developed over time, from your own conversation history.",
 };
 
-export const viewport: Viewport = { themeColor: "#0d0e12" };
+export const viewport: Viewport = { themeColor: "#09090a" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

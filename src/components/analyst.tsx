@@ -112,7 +112,7 @@ export function Analyst({ hasScores }: { hasScores: boolean }) {
         <div ref={end} className="h-6" />
       </div>
 
-      <div className="sticky bottom-[4.5rem] bg-gradient-to-t from-ink from-70% pb-4 pt-6 lg:bottom-0">
+      <div className="sticky bottom-[4.5rem] bg-ink pb-4 pt-4 lg:bottom-0">
         {error && <Notice tone="error" className="mb-3">{error}</Notice>}
         {status && !status.aiConfigured && <Notice tone="warn" className="mb-3">The analyst needs AI access. The owner of this bubble can add a key in <Link href="/settings#claude" className="underline underline-offset-4">Settings</Link>.</Notice>}
         {status?.aiConfigured && !status.consent && <Notice tone="warn" className="mb-3">Questions are answered by sending the relevant messages to {status.company ?? "the AI service"}. <Link href="/settings#privacy" className="text-paper underline underline-offset-4">Allow that in Settings</Link> to use the analyst.</Notice>}

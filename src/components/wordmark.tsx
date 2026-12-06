@@ -15,7 +15,7 @@ export function Hearts({ className = "" }: { className?: string }) {
 export function Wordmark({ className = "", size = "md", dark = false }: { className?: string; size?: "md" | "lg"; dark?: boolean }) {
   const lg = size === "lg";
   return (
-    <span className={`inline-flex items-center ${dark ? "w-fit self-start rounded-full bg-[#17131f] py-1.5 pl-4 pr-6" : ""} ${className}`}>
+    <span className={`inline-flex items-center ${dark ? "w-fit self-start rounded-full bg-[#09090a] py-1.5 pl-4 pr-6" : ""} ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.png" alt="Relate" width={332} height={171} draggable={false} className={`${lg ? "h-[72px]" : "h-[54px]"} -my-1 w-auto select-none`} />
     </span>

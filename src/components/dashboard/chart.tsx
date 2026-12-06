@@ -14,7 +14,7 @@ type Bucket = "day" | "week" | "month" | "year";
 type Range = "3m" | "6m" | "1y" | "all";
 export type Selection = { from: string; to: string; label: string };
 /** The stripe colour of each kind of stage. */
-export const STAGE_COLOR: Record<StageKind, string> = { beginning: "#ff8fb1", closer: "#5fe0a8", steady: "#7cc4ff", strained: "#ff7a8a", distant: "#8b8fa3", repair: "#ffd166", other: "#b48cff" };
+export const STAGE_COLOR: Record<StageKind, string> = { beginning: "#ff8a9b", closer: "#ff2e4a", steady: "#f5f3f2", strained: "#c8102e", distant: "#72706f", repair: "#ffc2cb", other: "#a3a09f" };
 
 const RANGE_DAYS: Record<Range, number | null> = { "3m": 91, "6m": 182, "1y": 365, all: null };
 const yearStart = (d: string) => d.slice(0, 4) + "-01-01";
@@ -225,15 +225,9 @@ export function RelationshipChart({ rows, events, stages = [], series, onSeries,
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={plotted} margin={{ top: 14, right: 14, bottom: 0, left: 0 }} onClick={(s) => { if (expanded) select(s?.activeLabel as string | undefined); else onExpand(true); }} style={{ cursor: "pointer" }}>
             <defs>
-              <linearGradient id="health-line" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="var(--color-rose)" />
-                <stop offset="55%" stopColor="var(--color-violet)" />
-                <stop offset="100%" stopColor="var(--color-them)" />
-              </linearGradient>
-              <linearGradient id="health-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--color-violet)" stopOpacity={0.26} />
-                <stop offset="100%" stopColor="var(--color-violet)" stopOpacity={0} />
-              </linearGradient>
+              {/* Flat red, no fades. The ids stay so the line and area keep pointing at them. */}
+              <linearGradient id="health-line"><stop offset="0%" stopColor="var(--color-rose)" /></linearGradient>
+              <linearGradient id="health-fill"><stop offset="0%" stopColor="var(--color-rose)" stopOpacity={0.1} /></linearGradient>
             </defs>
             {bands.map((b) => (
               <ReferenceArea key={b.id} x1={b.x1} x2={b.x2} fill={STAGE_COLOR[b.kind]} fillOpacity={0.11} stroke="none" ifOverflow="hidden"
@@ -267,7 +261,7 @@ export function RelationshipChart({ rows, events, stages = [], series, onSeries,
                   >
                     <circle cx={x} cy={y} r={14} fill="transparent" />
                     <circle cx={x} cy={y} r={many ? 7.5 : 3 + payload.weight * 3.5} fill={payload.net > 0.02 ? "var(--color-up)" : payload.net < -0.02 ? "var(--color-down)" : "var(--color-mute)"} fillOpacity={0.3 + payload.weight * 0.7} stroke="var(--color-panel)" strokeWidth={2} />
-                    {many && <text x={x} y={y + 3.5} textAnchor="middle" fontSize={10} fontWeight={800} fill="#15161c">{payload.events.length}</text>}
+                    {many && <text x={x} y={y + 3.5} textAnchor="middle" fontSize={10} fontWeight={800} fill="#131314">{payload.events.length}</text>}
                   </g>
                 );
               }}

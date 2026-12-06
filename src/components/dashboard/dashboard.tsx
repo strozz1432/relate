@@ -88,13 +88,13 @@ export function Dashboard({ data }: { data: DashboardData }) {
   return (
     <div className="space-y-[18px]">
       <div className="grid gap-[18px] lg:grid-cols-[340px_1fr]">
-        <section data-bump className="wash anim-rise flex min-h-[300px] flex-col justify-between rounded-card p-7 text-[#17131f] lg:min-h-[420px]">
+        <section data-bump className="wash anim-rise flex min-h-[300px] flex-col justify-between rounded-card p-7 text-[#09090a] lg:min-h-[420px]">
           <p className="text-sm font-bold opacity-75">{names.self} &amp; {names.partner} · {formatDay(last.day)}</p>
           <div>
             <p className="tnum text-[132px] font-extrabold leading-[0.9] tracking-[-0.06em] sm:text-[150px]">{Math.round(last.overall)}{last.overall > 100 && <OverHeart className="ml-2 inline-block size-[0.42em] align-top" />}</p>
             <p className="mt-1 text-lg font-bold">{headline}</p>
             {mc != null && (
-              <p className="tnum mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#17131f] px-3.5 py-1.5 text-sm font-bold text-white">
+              <p className="tnum mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#09090a] px-3.5 py-1.5 text-sm font-bold text-white">
                 <span className={mc >= 0 ? "text-up" : "text-down"}>{mc >= 0 ? "↑" : "↓"} {Math.abs(mc).toFixed(1)}</span> in 30 days
               </p>
             )}
@@ -194,7 +194,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   );
 }
 
-const RING_COLORS = ["var(--color-rose)", "var(--color-them)", "var(--color-you)", "var(--color-up)", "var(--color-violet)", "#ff9f6b", "#ff5d8f"];
+const RING_COLORS = ["#ff2e4a", "#ff8a9b", "#f5f3f2", "#c8102e", "#ffc2cb", "#a3a09f", "#ff5d73"];
 
 function Ring({ value, color }: { value: number; color: string }) {
   const r = 30;

@@ -1,23 +1,23 @@
 @import "tailwindcss";
 
-/* Soft dark: near-black page, large rounded surfaces with no borders, heavy friendly type,
-   and one pink-to-blue wash used for the score and the main line. */
+/* Red and black, like a valentine: black page, flat dark surfaces, heavy friendly type, and one
+   flat red for the score, the main line and anything that matters. No gradients. */
 @theme {
-  --color-ink: #0d0e12;
-  --color-panel: #15161c;
-  --color-raised: #1f212b;
-  --color-line: #262833;
-  --color-line-strong: #3b3e4d;
-  --color-paper: #f3f3f6;
-  --color-mute: #9d9fae;
-  --color-faint: #6f7180;
+  --color-ink: #09090a;
+  --color-panel: #131314;
+  --color-raised: #1d1d1f;
+  --color-line: #262628;
+  --color-line-strong: #3a3a3d;
+  --color-paper: #f5f3f2;
+  --color-mute: #a3a09f;
+  --color-faint: #72706f;
   /* The two people. Used wherever something belongs to one of them. */
-  --color-you: #ffd166;
-  --color-them: #7cc4ff;
-  --color-up: #5fe0a8;
-  --color-down: #ff7a8a;
-  --color-rose: #ff8fb1;
-  --color-violet: #c79bff;
+  --color-you: #f5f3f2;
+  --color-them: #ff8a9b;
+  --color-up: #f5f3f2;
+  --color-down: #ff2e4a;
+  --color-rose: #ff2e4a;
+  --color-violet: #ff2e4a;
 
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   /* Headings use the same family, heavier; the old serif utility now means "heading". */
@@ -46,9 +46,9 @@ body {
 .font-serif {
   font-weight: 700;
 }
-/* The brand wash: score card, logo mark, primary highlights. */
+/* The brand red: score card, sign-in panel, primary highlights. */
 .wash {
-  background: linear-gradient(160deg, var(--color-rose) 0%, var(--color-violet) 55%, var(--color-them) 100%);
+  background: var(--color-rose);
 }
 .cap {
   font-size: 13px;

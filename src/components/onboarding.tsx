@@ -36,8 +36,11 @@ export function Onboarding({ ai }: { ai: AiStatus }) {
   const [error, setError] = useState<string | null>(null);
   const step = STEPS[i];
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((cur) => ({ ...cur, [k]: v }));
-  const value = p[step.key] as string;
-  const canContinue = step.optional || value.trim().length > 0;
+  // Most answers are text; "How do you two talk?" is a list of ticked boxes.
+  const raw = p[step.key] as unknown;
+  const value = typeof raw === "string" ? raw : "";
+  const filled = Array.isArray(raw) ? raw.length > 0 : value.trim().length > 0;
+  const canContinue = step.optional || filled;
   const last = i === STEPS.length - 1;
 
   async function next() {
@@ -150,7 +153,7 @@ export function Onboarding({ ai }: { ai: AiStatus }) {
             <ArrowLeft className="size-4" /> Back
           </Button>
           <Button type="submit" variant="primary" size="lg" disabled={!canContinue} busy={busy}>
-            {last ? "Finish setup" : step.optional && !value.trim() ? "Skip" : "Continue"}
+            {last ? "Finish setup" : step.optional && !filled ? "Skip" : "Continue"}
           </Button>
         </div>
       </form>

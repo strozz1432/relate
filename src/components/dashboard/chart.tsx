@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceArea, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
 import { addDays, diffDays, formatDay, formatDayShort, formatMonth, formatMonthShort, monthEnd, monthStart, weekStart } from "@/lib/dates";
 import { CATEGORY_INFO, METRIC_INFO, METRICS, type Metric, type RelationshipEvent, type Stage, type StageKind, type ScoreRow } from "@/lib/types";
 import { eventEffects } from "@/lib/scoring/algorithm";
@@ -230,8 +230,8 @@ export function RelationshipChart({ rows, events, stages = [], series, onSeries,
               <linearGradient id="health-fill"><stop offset="0%" stopColor="var(--color-rose)" stopOpacity={0.1} /></linearGradient>
             </defs>
             {bands.map((b) => (
-              <ReferenceArea key={b.id} x1={b.x1} x2={b.x2} fill={STAGE_COLOR[b.kind]} fillOpacity={0.11} stroke="none" ifOverflow="hidden"
-                label={b.share > 0.14 ? { value: b.label.length > 22 ? b.label.slice(0, 21) + "…" : b.label, position: "insideTopLeft", fill: STAGE_COLOR[b.kind], fontSize: 11, fontWeight: 700, offset: 8 } : undefined} />
+              <ReferenceLine key={b.id} x={b.x1} stroke="#f5f3f2" strokeOpacity={0.75} strokeWidth={1.5} strokeDasharray="2 5" strokeLinecap="round" ifOverflow="hidden"
+                label={{ value: b.label.length > 22 ? b.label.slice(0, 21) + "…" : b.label, position: "insideTopLeft", fill: "#f5f3f2", fontSize: 11, fontWeight: 700, offset: 8 }} />
             ))}
             <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
             <XAxis dataKey="key" tickFormatter={TICK[bucket]} tick={{ fill: "var(--color-faint)", fontSize: 12, fontWeight: 600 }} tickLine={false} axisLine={false} minTickGap={56} tickMargin={10} />

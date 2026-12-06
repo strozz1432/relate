@@ -8,7 +8,7 @@ import { useEvidence } from "../evidence";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { api, cx, Panel } from "../ui";
 import { OverHeart } from "../heart-pet";
-import { RelationshipChart, STAGE_COLOR, type Selection, type Series } from "./chart";
+import { RelationshipChart, type Selection, type Series } from "./chart";
 import { ExplainPanel } from "./explain";
 
 export type DashboardData = {
@@ -112,7 +112,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
               {stages.map((s) => (
                 <span key={s.id} className="inline-flex max-w-full items-center rounded-full bg-ink text-[13px] font-bold text-mute">
                   <button type="button" onClick={() => setSelection({ from: s.start, to: s.end, label: s.label })} title={`${s.why} (AI reading, ${s.confidence >= 0.7 ? "fairly confident" : s.confidence >= 0.4 ? "unsure" : "a guess"})`} className="inline-flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-full pl-3 pr-2.5 hover:text-paper">
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: STAGE_COLOR[s.kind] }} aria-hidden />
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: "#f5f3f2" }} aria-hidden />
                     <span className="truncate">{s.label}{s.confidence < 0.4 ? "?" : ""}</span>
                     <span className="tnum shrink-0 font-semibold text-faint">{formatDay(s.start).replace(/ \d{4}$/, "")} to {formatDay(s.end)}</span>
                   </button>

@@ -78,10 +78,12 @@ overrides the default. See `.env.example` for the other switches.
    resumed. Re-importing a newer export only analyses the new days.
 4. Explore **Overview**, **Timeline**, **AI Analyst** and **Reports**.
 
-The Overview also has the bubble's **heart**: a small character that starts as a newborn and
-grows up through every scored day of the history, shrinks back after hard stretches, and can be
-dressed in clothes that unlock as it grows. Its size is computed from the daily scores
-(`src/lib/pet.ts`), not stored, so it always agrees with the graph.
+Every page also has the bubble's **heart**: a small character that floats on the page, can be
+dragged anywhere and laughs when pressed. It starts as a baby and grows into a toddler and a kid
+through every scored day of the history, shrinks back after hard stretches, and can be named and
+dressed from the menu that appears on hover. Its size is computed from the daily scores
+(`src/lib/pet.ts`), not stored, so it always agrees with the graph. The drawings are in
+`public/heart/`.
 
 ## What is real and what is not
 

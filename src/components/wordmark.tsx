@@ -1,4 +1,4 @@
-/** The two overlapping hearts of the Relate logo. */
+/** The two overlapping hearts of the Relate logo, for small marks. */
 export function Hearts({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="2 2 40 36" aria-hidden className={className}>
@@ -8,12 +8,16 @@ export function Hearts({ className = "" }: { className?: string }) {
   );
 }
 
+/**
+ * The Relate logo. The artwork is drawn for dark backgrounds (white lettering), so on a light
+ * surface (`dark`) it sits on its own dark plate.
+ */
 export function Wordmark({ className = "", size = "md", dark = false }: { className?: string; size?: "md" | "lg"; dark?: boolean }) {
   const lg = size === "lg";
   return (
-    <span className={`inline-flex items-center ${className}`} aria-label="Relate">
-      <Hearts className={lg ? "h-[68px] w-[75px]" : "h-[46px] w-[51px]"} />
-      <span aria-hidden className={`${dark ? "text-[#3a3038]" : "text-paper"} ${lg ? "-ml-[30px] mt-2 text-[46px]" : "-ml-[21px] mt-1.5 text-[32px]"} relative leading-none`} style={{ fontFamily: "var(--font-script), cursive" }}>relate</span>
+    <span className={`inline-flex items-center ${dark ? "w-fit self-start rounded-full bg-[#17131f] py-1.5 pl-4 pr-6" : ""} ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="Relate" width={332} height={171} draggable={false} className={`${lg ? "h-[72px]" : "h-[54px]"} -my-1 w-auto select-none`} />
     </span>
   );
 }

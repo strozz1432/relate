@@ -9,7 +9,6 @@ import { METRICS, STATUS_LABEL, type Metric } from "@/lib/types";
 import { PageHeader } from "@/components/app-shell";
 import { Dashboard, type DashboardData } from "@/components/dashboard/dashboard";
 import { Card } from "@/components/ui";
-import { CLOTH_IDS, growPet, type ClothId } from "@/lib/pet";
 
 export const metadata = { title: "Overview" };
 
@@ -82,10 +81,6 @@ export default async function Page() {
       { label: "Avoided a hard topic", ...beh.avoided_topic },
     ],
     duetDays,
-    pet: growPet(rows),
-    petLook: { name: profile.pet?.name ?? "", wearing: (profile.pet?.wearing ?? []).filter((w): w is ClothId => (CLOTH_IDS as string[]).includes(w)) },
-    canEdit: user.role !== "read",
-    isDemo: conv.isDemo,
     pendingDays: (() => { const c = analysisCoverage(conv.id); return c.days - c.analysed; })(),
   };
 

@@ -7,8 +7,7 @@ import { CATEGORY_INFO, METRIC_INFO, METRICS, type Metric, type Person, type Rel
 import { useEvidence } from "../evidence";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { cx, Panel } from "../ui";
-import { OverHeart, PetCard } from "../heart-pet";
-import type { ClothId, PetState } from "@/lib/pet";
+import { OverHeart } from "../heart-pet";
 import { RelationshipChart, type Selection, type Series } from "./chart";
 import { ExplainPanel } from "./explain";
 
@@ -24,10 +23,6 @@ export type DashboardData = {
   duet: { label: string; self: number; partner: number; unit?: string }[];
   duetDays: number;
   pendingDays: number;
-  pet: PetState | null;
-  petLook: { name: string; wearing: ClothId[] };
-  canEdit: boolean;
-  isDemo: boolean;
 };
 
 export function Dashboard({ data }: { data: DashboardData }) {
@@ -90,8 +85,6 @@ export function Dashboard({ data }: { data: DashboardData }) {
         {review.length > 0 && <Link href="/timeline?filter=review" className="rounded-full bg-you/15 px-4 py-2 text-you hover:bg-you/25">{review.length} sensitive {review.length === 1 ? "reading needs" : "readings need"} your check</Link>}
         {data.pendingDays > 0 && <Link href="/import" className="rounded-full bg-panel px-4 py-2 text-mute hover:bg-raised">{data.pendingDays} {data.pendingDays === 1 ? "day" : "days"} not analysed yet</Link>}
       </div>
-
-      {data.pet && <PetCard pet={data.pet} initial={data.petLook} canEdit={data.canEdit} isDemo={data.isDemo} />}
 
       <section aria-label="Metrics" className="grid grid-cols-2 gap-[18px] sm:grid-cols-4 xl:grid-cols-7">
         {METRICS.map((m, i) => {

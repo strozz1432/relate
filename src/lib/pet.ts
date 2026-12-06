@@ -3,32 +3,28 @@
 // from the daily scores, from the first scored day to the last, so importing an older history
 // grows it through that history, and correcting an event changes it like any score.
 
+/** It stays a child: a baby, then a toddler, then a kid. */
 export const STAGES = [
-  { name: "Newborn", at: 0 },
-  { name: "Baby", at: 15 },
-  { name: "Kid", at: 45 },
-  { name: "Teen", at: 120 },
-  { name: "Grown-up", at: 240 },
-  { name: "Big heart", at: 400 },
-  { name: "Legend", at: 700 },
+  { id: "baby", name: "Baby", at: 0 },
+  { id: "toddler", name: "Toddler", at: 60 },
+  { id: "kid", name: "Kid", at: 200 },
 ] as const;
+/** Past the last stage it keeps getting a little bigger until here. */
+export const FULL_SIZE_AT = 500;
 
 /** Clothes unlock as the heart grows up. `stage` is the first stage that can wear the item. */
 export const CLOTHES = [
   { id: "bow", label: "Bow", stage: 0 },
-  { id: "bowtie", label: "Bow tie", stage: 1 },
-  { id: "cap", label: "Cap", stage: 1 },
-  { id: "glasses", label: "Glasses", stage: 2 },
-  { id: "scarf", label: "Scarf", stage: 2 },
-  { id: "party", label: "Party hat", stage: 3 },
-  { id: "shades", label: "Sunglasses", stage: 3 },
-  { id: "flower", label: "Flower", stage: 4 },
-  { id: "crown", label: "Crown", stage: 5 },
+  { id: "bowtie", label: "Bow tie", stage: 0 },
+  { id: "glasses", label: "Glasses", stage: 1 },
+  { id: "party", label: "Party hat", stage: 1 },
+  { id: "shades", label: "Sunglasses", stage: 2 },
+  { id: "crown", label: "Crown", stage: 2 },
 ] as const;
 export type ClothId = (typeof CLOTHES)[number]["id"];
 export const CLOTH_IDS = CLOTHES.map((c) => c.id) as [ClothId, ...ClothId[]];
 /** Only one thing fits on the head, and one on the eyes, at a time. */
-export const SLOT: Record<ClothId, "head" | "eyes" | "neck"> = { bow: "head", cap: "head", party: "head", flower: "head", crown: "head", glasses: "eyes", shades: "eyes", bowtie: "neck", scarf: "neck" };
+export const SLOT: Record<ClothId, "head" | "eyes" | "neck"> = { bow: "head", party: "head", crown: "head", glasses: "eyes", shades: "eyes", bowtie: "neck" };
 
 export type Mood = "glowing" | "happy" | "okay" | "worried" | "sad";
 export type PetState = {
@@ -68,7 +64,7 @@ export function growPet(rows: { day: string; overall: number }[]): PetState | nu
   const mood: Mood = feel > 100 ? "glowing" : feel >= 72 ? "happy" : feel >= 58 ? "okay" : feel >= 45 ? "worried" : "sad";
   return {
     points, stage, mood, peak,
-    progress: next ? (points - STAGES[stage].at) / (next.at - STAGES[stage].at) : 1,
+    progress: next ? (points - STAGES[stage].at) / (next.at - STAGES[stage].at) : Math.min(1, (points - STAGES[stage].at) / (FULL_SIZE_AT - STAGES[stage].at)),
     toNext: next ? next.at - points : null,
     bornOn: rows[0].day,
     days: rows.length,

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireUserPage } from "@/lib/auth";
-import { conversationSpan, getConversation, getProfile } from "@/lib/store";
+import { conversationSpan, getConversation, getProfile, scores } from "@/lib/store";
+import { CLOTH_IDS, growPet, type ClothId } from "@/lib/pet";
+import { HeartFriend } from "@/components/heart-pet";
 import { today } from "@/lib/dates";
 import { AppShell } from "@/components/app-shell";
 import { EvidenceProvider } from "@/components/evidence";
@@ -16,6 +18,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppShell names={names} isDemo={!!conv?.isDemo} role={user.role} coffee={coffeeUrl()}>
       <EvidenceProvider names={names} lastDay={lastDay}>{children}</EvidenceProvider>
+      <HeartFriend
+        pet={conv ? growPet(scores(conv.id)) : null}
+        initial={{ name: state.profile.pet?.name ?? "", wearing: (state.profile.pet?.wearing ?? []).filter((w): w is ClothId => (CLOTH_IDS as string[]).includes(w)) }}
+        canEdit={user.role !== "read"}
+        isDemo={!!conv?.isDemo}
+      />
     </AppShell>
   );
 }

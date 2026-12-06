@@ -147,7 +147,7 @@ export type Profile = {
   analyse: "both" | "self" | "partner";
   platform: "telegram" | "whatsapp" | "instagram" | "tiktok" | "other";
   /** The bubble's heart character: what it is called and what it is wearing. */
-  pet?: { name: string; wearing: string[] };
+  pet?: { name: string; wearing: string[]; pos?: { fx: number; fy: number }; tickledAt?: number; rev?: number };
   importantEvents: string;
   knownProblems: string;
   /** How the two of them talk, so playful or sexual messages are read the way they mean them. */

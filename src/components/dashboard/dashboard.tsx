@@ -55,7 +55,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
   return (
     <div className="space-y-[18px]">
       <div className="grid gap-[18px] lg:grid-cols-[340px_1fr]">
-        <section className="wash anim-rise flex min-h-[300px] flex-col justify-between rounded-card p-7 text-[#17131f] lg:min-h-[420px]">
+        <section data-bump className="wash anim-rise flex min-h-[300px] flex-col justify-between rounded-card p-7 text-[#17131f] lg:min-h-[420px]">
           <p className="text-sm font-bold opacity-75">{names.self} &amp; {names.partner} · {formatDay(last.day)}</p>
           <div>
             <p className="tnum text-[132px] font-extrabold leading-[0.9] tracking-[-0.06em] sm:text-[150px]">{Math.round(last.overall)}{last.overall > 100 && <OverHeart className="ml-2 inline-block size-[0.42em] align-top" />}</p>

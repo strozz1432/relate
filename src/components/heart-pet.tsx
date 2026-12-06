@@ -69,9 +69,16 @@ const MOOD_LINE: Record<Mood, string> = {
 const POS_KEY = "relate-heart-pos";
 const HIDDEN_KEY = "relate-heart-hidden";
 const MENU_W = 312;
+// How it slides when thrown: friction per second (lower is more slippery), how much speed a
+// bounce keeps, and the fastest it can go, in pixels per second.
+const SLIP = 3.2;
+const BOUNCE = 0.5;
+const MAX_SPEED = 2400;
+/** How often it checks what the other person in the bubble did with it. */
+const SYNC_MS = 2500;
 
 /** The heart that lives on every page: it floats, can be dragged anywhere, and laughs when tickled. */
-export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState | null; initial: { name: string; wearing: ClothId[] }; canEdit: boolean; isDemo: boolean }) {
+export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState | null; initial: { name: string; wearing: ClothId[]; pos: { fx: number; fy: number } | null; rev: number }; canEdit: boolean; isDemo: boolean }) {
   const stageIndex = pet?.stage ?? 0;
   const stage = STAGES[stageIndex];
   const next = STAGES[stageIndex + 1];
@@ -88,7 +95,14 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
   const [name, setName] = useState(initial.name);
   const [wearing, setWearing] = useState<ClothId[]>(initial.wearing);
   const [error, setError] = useState<string | null>(null);
-  const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
+  const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean; trail: { t: number; x: number; y: number }[] } | null>(null);
+  const at = useRef<{ x: number; y: number } | null>(null);
+  const slide = useRef(0);
+  const [gliding, setGliding] = useState(false);
+  const rev = useRef(initial.rev);
+  const shared = useRef(initial.pos);
+  const busy = useRef(false);
+  const editing = useRef(false);
   const laughTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -100,9 +114,9 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
   // Where it was left last time, kept as a share of the window so it survives a resize.
   useEffect(() => {
     const place = () => {
-      let fx = 0.97, fy = 0.86;
+      let fx = shared.current?.fx ?? 0.97, fy = shared.current?.fy ?? 0.86;
       try {
-        const saved = JSON.parse(localStorage.getItem(POS_KEY) ?? "null");
+        const saved = shared.current ? null : JSON.parse(localStorage.getItem(POS_KEY) ?? "null");
         if (saved && typeof saved.fx === "number" && typeof saved.fy === "number") { fx = saved.fx; fy = saved.fy; }
         setHidden(localStorage.getItem(HIDDEN_KEY) === "1");
       } catch { /* private mode: it just starts in the corner */ }
@@ -121,37 +135,130 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
     document.addEventListener("pointerdown", onDown);
     return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); };
   }, [open]);
-  useEffect(() => () => { if (laughTimer.current) clearTimeout(laughTimer.current); }, []);
+  useEffect(() => () => { if (laughTimer.current) clearTimeout(laughTimer.current); cancelAnimationFrame(slide.current); }, []);
+  useEffect(() => { at.current = pos; }, [pos]);
 
-  function tickle() {
+  /** Sends a change to the bubble, so the other person sees it too. */
+  async function send(change: { name?: string; wearing?: ClothId[]; pos?: { fx: number; fy: number }; tickle?: true }) {
+    const res = await api<{ rev: number }>("/api/pet", { method: "PUT", json: change });
+    rev.current = Math.max(rev.current, res.rev);
+  }
+  function remember(p: { x: number; y: number }) {
+    busy.current = false;
+    const spot = { fx: Math.min(1, Math.max(0, p.x / Math.max(1, window.innerWidth - width))), fy: Math.min(1, Math.max(0, p.y / Math.max(1, window.innerHeight - height))) };
+    shared.current = spot;
+    try { localStorage.setItem(POS_KEY, JSON.stringify(spot)); } catch { /* not saved, nothing lost */ }
+    if (canEdit) send({ pos: spot }).catch(() => { /* it stays where it is here; the next move tries again */ });
+  }
+
+  // What the other person did: a new name, new clothes, a move or a tickle shows up here within
+  // a few seconds. Nothing is applied while this person is holding it or typing its name.
+  useEffect(() => {
+    let stop = false;
+    const check = async () => {
+      if (document.hidden || busy.current) return;
+      try {
+        const now = await api<{ name: string; wearing: ClothId[]; pos: { fx: number; fy: number } | null; tickledAt: number; rev: number }>("/api/pet");
+        if (stop || busy.current || now.rev <= rev.current) return;
+        const fresh = now.tickledAt > rev.current;
+        rev.current = now.rev;
+        if (!editing.current) setName(now.name);
+        setWearing(now.wearing.filter((w) => CLOTHES.some((c) => c.id === w)));
+        if (now.pos && (now.pos.fx !== shared.current?.fx || now.pos.fy !== shared.current?.fy)) {
+          shared.current = now.pos;
+          setGliding(true);
+          setPos(clamp(now.pos.fx * (window.innerWidth - width), now.pos.fy * (window.innerHeight - height)));
+          setTimeout(() => setGliding(false), 800);
+        }
+        if (fresh) laugh();
+      } catch { /* offline or signed out: try again next time */ }
+    };
+    const timer = setInterval(check, SYNC_MS);
+    return () => { stop = true; clearInterval(timer); };
+  }, [clamp, width, height]);
+
+  /**
+   * Let go while moving and it keeps sliding: little friction, bouncing off the edges of the
+   * window and off the solid things on the page (anything marked data-bump). It only bounces
+   * off something it runs into, so one that scrolls underneath it never traps it.
+   */
+  function slideFrom(vx: number, vy: number) {
+    cancelAnimationFrame(slide.current);
+    const solids = [...document.querySelectorAll<HTMLElement>("[data-bump]")];
+    const pad = Math.min(width, height) * 0.14;
+    const hits = (x: number, y: number, b: DOMRect) => x + width - pad > b.left && x + pad < b.right && y + height - pad > b.top && y + pad < b.bottom;
+    let last = performance.now();
+    const step = (now: number) => {
+      const p = at.current;
+      if (!p) return;
+      const dt = Math.min(0.032, (now - last) / 1000);
+      last = now;
+      const boxes = solids.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0 && b.bottom > 0 && b.top < window.innerHeight);
+      const free = boxes.filter((b) => !hits(p.x, p.y, b));
+      let x = p.x + vx * dt, y = p.y;
+      for (const b of free) if (hits(x, y, b)) { x = vx > 0 ? b.left - width + pad : b.right - pad; vx = -vx * BOUNCE; }
+      const maxX = window.innerWidth - width - 4, maxY = window.innerHeight - height - 4;
+      if (x < 4) { x = 4; vx = Math.abs(vx) * BOUNCE; } else if (x > maxX) { x = maxX; vx = -Math.abs(vx) * BOUNCE; }
+      y += vy * dt;
+      for (const b of free) if (hits(x, y, b)) { y = vy > 0 ? b.top - height + pad : b.bottom - pad; vy = -vy * BOUNCE; }
+      if (y < 4) { y = 4; vy = Math.abs(vy) * BOUNCE; } else if (y > maxY) { y = maxY; vy = -Math.abs(vy) * BOUNCE; }
+      const slow = Math.exp(-dt * SLIP);
+      vx *= slow; vy *= slow;
+      at.current = { x, y };
+      setPos(at.current);
+      if (Math.hypot(vx, vy) > 14) slide.current = requestAnimationFrame(step);
+      else remember(at.current);
+    };
+    slide.current = requestAnimationFrame(step);
+  }
+
+  function laugh() {
     setTickles((n) => n + 1);
     setLaughing(true);
     if (laughTimer.current) clearTimeout(laughTimer.current);
     laughTimer.current = setTimeout(() => setLaughing(false), 1500);
   }
+  const lastTickleSent = useRef(0);
+  function tickle() {
+    laugh();
+    // The other person sees it laugh too, but not more than once every couple of seconds.
+    if (canEdit && Date.now() - lastTickleSent.current > 2000) {
+      lastTickleSent.current = Date.now();
+      send({ tickle: true }).catch(() => {});
+    }
+  }
   function onPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
     if (!pos || e.button > 0) return;
+    cancelAnimationFrame(slide.current);
+    busy.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y, sx: e.clientX, sy: e.clientY, moved: false };
+    drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y, sx: e.clientX, sy: e.clientY, moved: false, trail: [] };
   }
   function onPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
     const d = drag.current;
     if (!d) return;
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
     if (!d.moved) { d.moved = true; setDragging(true); setOpen(false); }
+    d.trail.push({ t: performance.now(), x: e.clientX, y: e.clientY });
+    if (d.trail.length > 8) d.trail.shift();
     setPos(clamp(e.clientX - d.dx, e.clientY - d.dy));
   }
   function onPointerUp() {
     const d = drag.current;
     drag.current = null;
     if (!d) return;
-    if (!d.moved) return tickle();
+    if (!d.moved) { busy.current = false; return tickle(); }
     setDragging(false);
-    if (pos) {
-      try {
-        localStorage.setItem(POS_KEY, JSON.stringify({ fx: pos.x / Math.max(1, window.innerWidth - width), fy: pos.y / Math.max(1, window.innerHeight - height) }));
-      } catch { /* not saved, nothing lost */ }
-    }
+    if (!pos) return;
+    // How fast it was moving over the last tenth of a second decides how far it slides.
+    const now = performance.now();
+    const recent = d.trail.filter((p) => now - p.t < 110);
+    const first = recent[0], end = recent[recent.length - 1];
+    const dt = first && end ? (end.t - first.t) / 1000 : 0;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (dt < 0.012 || still) return remember(pos);
+    const cap = (v: number) => Math.max(-MAX_SPEED, Math.min(MAX_SPEED, v));
+    slideFrom(cap((end.x - first.x) / dt), cap((end.y - first.y) / dt));
   }
   function hide(value: boolean) {
     setHidden(value);
@@ -161,7 +268,7 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
   async function save(nextName: string, nextWearing: ClothId[]) {
     setError(null);
     try {
-      await api("/api/pet", { method: "PUT", json: { name: nextName.trim(), wearing: nextWearing } });
+      await send({ name: nextName.trim(), wearing: nextWearing });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -191,7 +298,7 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
   const shrunk = pet ? pet.peak - pet.points > 3 : false;
 
   return (
-    <div ref={root} className="group fixed z-40" style={{ left: pos.x, top: pos.y, width, height }}>
+    <div ref={root} className={cx("group fixed z-40", gliding && "transition-[left,top] duration-700 ease-out")} style={{ left: pos.x, top: pos.y, width, height }}>
       <div className={cx(dragging ? "pet-held" : down ? "pet-float pet-float-low" : "pet-float")}>
         <button
           type="button"
@@ -222,7 +329,7 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
         <div role="dialog" aria-label={`About ${name || "your heart"}`} className="anim-fade absolute rounded-3xl bg-panel p-5 text-left shadow-2xl ring-1 ring-line-strong" style={{ width: MENU_W, maxWidth: "calc(100vw - 16px)", left: menuLeft, ...(above ? { bottom: height + 14 } : { top: height + 14 }) }}>
           <div className="flex flex-wrap items-center gap-2">
             {canEdit ? (
-              <input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => save(name, wearing)} maxLength={30} placeholder="Give it a name" aria-label="Name" className="h-10 min-w-0 flex-1 rounded-xl bg-ink px-3 text-base font-bold text-paper outline-none placeholder:text-faint focus:ring-2 focus:ring-rose" />
+              <input value={name} onChange={(e) => setName(e.target.value)} onFocus={() => { editing.current = true; }} onBlur={() => { editing.current = false; save(name, wearing); }} maxLength={30} placeholder="Give it a name" aria-label="Name" className="h-10 min-w-0 flex-1 rounded-xl bg-ink px-3 text-base font-bold text-paper outline-none placeholder:text-faint focus:ring-2 focus:ring-rose" />
             ) : (
               <p className="flex-1 text-base font-bold text-paper">{name || "Your heart"}</p>
             )}
@@ -263,7 +370,7 @@ export function HeartFriend({ pet, initial, canEdit, isDemo }: { pet: PetState |
           )}
           {error && <Notice tone="error" className="mt-3">{error}</Notice>}
           <div className="mt-4 flex items-center justify-between gap-3 text-[13px] text-faint">
-            <span>Drag to move. Press to tickle.</span>
+            <span>{canEdit ? "Shared with everyone in this bubble." : "Drag to move. Press to tickle."}</span>
             <button type="button" onClick={() => hide(true)} className="cursor-pointer font-bold text-mute underline underline-offset-4 hover:text-paper">Hide</button>
           </div>
         </div>

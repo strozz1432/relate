@@ -43,7 +43,7 @@ export function AppShell({ names, isDemo, role, coffee, children }: { names: { s
     <div className="mx-auto min-h-dvh w-full max-w-[1244px] px-4 pb-28 sm:px-8 lg:pb-16">
       <header className="flex items-center gap-2 py-5">
         <Link href="/bubbles" className="mr-auto" title="All love bubbles"><Wordmark /></Link>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <nav data-bump className="hidden items-center gap-1 lg:flex" aria-label="Main">
           {NAV.map(({ href, label }) => {
             const on = path.startsWith(href);
             return (
@@ -75,7 +75,7 @@ export function AppShell({ names, isDemo, role, coffee, children }: { names: { s
       )}
       <main>{children}</main>
 
-      <nav className="fixed inset-x-3 bottom-3 z-40 grid auto-cols-fr grid-flow-col rounded-full bg-raised p-1.5 shadow-2xl lg:hidden" aria-label="Main">
+      <nav data-bump className="fixed inset-x-3 bottom-3 z-40 grid auto-cols-fr grid-flow-col rounded-full bg-raised p-1.5 shadow-2xl lg:hidden" aria-label="Main">
         {NAV.map(({ href, label }) => {
           const on = path.startsWith(href);
           return (

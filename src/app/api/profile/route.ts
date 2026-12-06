@@ -29,7 +29,8 @@ export const PUT = route(async (req) => {
   const profile = await body(req, ProfileSchema);
   // Creating a bubble: it needs its own AI key first, since it may not use anyone else's.
   if (!getProfile(user.id) && !hasAiAccess(user.id)) throw new HttpError(409, "Add your AI key first. A bubble can't be created without one.");
-  saveProfile(user.id, profile);
+  // The settings form does not carry the heart, so keep what the bubble already has.
+  saveProfile(user.id, { ...profile, pet: getProfile(user.id)?.profile.pet });
   // Keep the names shown in transcripts in step with the profile.
   if (conv) db().prepare("UPDATE conversations SET self_name = ?, partner_name = ? WHERE id = ?").run(profile.name, profile.partnerName, conv.id);
   return Response.json({ ok: true });

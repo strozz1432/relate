@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <EvidenceProvider names={names} lastDay={lastDay}>{children}</EvidenceProvider>
       <HeartFriend
         pet={conv ? growPet(scores(conv.id)) : null}
-        initial={{ name: state.profile.pet?.name ?? "", wearing: (state.profile.pet?.wearing ?? []).filter((w): w is ClothId => (CLOTH_IDS as string[]).includes(w)) }}
+        initial={{ pos: state.profile.pet?.pos ?? null, rev: state.profile.pet?.rev ?? 0, name: state.profile.pet?.name ?? "", wearing: (state.profile.pet?.wearing ?? []).filter((w): w is ClothId => (CLOTH_IDS as string[]).includes(w)) }}
         canEdit={user.role !== "read"}
         isDemo={!!conv?.isDemo}
       />

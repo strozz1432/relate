@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatDay, formatDayShort } from "@/lib/dates";
-import { CATEGORY_INFO, METRIC_INFO, METRICS, type Metric, type Person, type RelationshipEvent, type ScoreRow } from "@/lib/types";
+import { CATEGORY_INFO, METRIC_INFO, METRICS, type Metric, type Person, type RelationshipEvent, type ScoreRow, type Stage } from "@/lib/types";
 import { useEvidence } from "../evidence";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
-import { cx, Panel } from "../ui";
+import { api, cx, Panel } from "../ui";
 import { OverHeart } from "../heart-pet";
-import { RelationshipChart, type Selection, type Series } from "./chart";
+import { RelationshipChart, STAGE_COLOR, type Selection, type Series } from "./chart";
 import { ExplainPanel } from "./explain";
 
 export type DashboardData = {
@@ -23,6 +23,11 @@ export type DashboardData = {
   duet: { label: string; self: number; partner: number; unit?: string }[];
   duetDays: number;
   pendingDays: number;
+  stages: Stage[];
+  /** True once per bubble: the first visit after stages became available starts the detection. */
+  autoDetectStages: boolean;
+  canEdit: boolean;
+  isDemo: boolean;
 };
 
 export function Dashboard({ data }: { data: DashboardData }) {
@@ -31,6 +36,34 @@ export function Dashboard({ data }: { data: DashboardData }) {
   const [selection, setSelection] = useState<Selection | null>(null);
   const chartRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [stages, setStages] = useState(data.stages);
+  const [detecting, setDetecting] = useState(false);
+  const [stageError, setStageError] = useState<string | null>(null);
+  const detect = useCallback(async () => {
+    setDetecting(true);
+    setStageError(null);
+    try {
+      setStages((await api<{ stages: Stage[] }>("/api/stages", { method: "POST", json: {} })).stages);
+    } catch (e) {
+      setStageError((e as Error).message);
+    } finally {
+      setDetecting(false);
+    }
+  }, []);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!data.autoDetectStages || started.current) return;
+    started.current = true;
+    const t = setTimeout(detect, 0);
+    return () => clearTimeout(t);
+  }, [data.autoDetectStages, detect]);
+  async function removeStage(id: string) {
+    try {
+      setStages((await api<{ stages: Stage[] }>("/api/stages", { method: "DELETE", json: { id } })).stages);
+    } catch (e) {
+      setStageError((e as Error).message);
+    }
+  }
 
   // While the graph is open large: Esc shrinks it (unless a drawer is on top), and the page behind does not scroll.
   useEffect(() => {
@@ -71,7 +104,27 @@ export function Dashboard({ data }: { data: DashboardData }) {
         {expanded && <div className="anim-fade fixed inset-0 z-[44] bg-black/70" onClick={() => setExpanded(false)} aria-hidden />}
         <section className={cx("min-w-0 rounded-card bg-panel", expanded && "scroll-quiet fixed inset-2 z-[45] overflow-y-auto shadow-2xl sm:inset-4")} role={expanded ? "dialog" : undefined} aria-label={expanded ? "Graph, enlarged" : undefined}>
           <div ref={chartRef} className="scroll-mt-6">
-            <RelationshipChart rows={data.rows} events={data.events} series={series} onSeries={setSeries} selection={selection} onSelect={setSelection} expanded={expanded} onExpand={(v) => { setExpanded(v); if (!v) setSelection(null); }} />
+            <RelationshipChart rows={data.rows} events={data.events} stages={stages} series={series} onSeries={setSeries} selection={selection} onSelect={setSelection} expanded={expanded} onExpand={(v) => { setExpanded(v); if (!v) setSelection(null); }} />
+          </div>
+          <div className="px-6 pb-5 pt-1 sm:px-7">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[13px] font-bold text-faint">Stages</span>
+              {stages.map((s) => (
+                <span key={s.id} className="inline-flex max-w-full items-center rounded-full bg-ink text-[13px] font-bold text-mute">
+                  <button type="button" onClick={() => setSelection({ from: s.start, to: s.end, label: s.label })} title={`${s.why} (AI reading, ${s.confidence >= 0.7 ? "fairly confident" : s.confidence >= 0.4 ? "unsure" : "a guess"})`} className="inline-flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-full pl-3 pr-2.5 hover:text-paper">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: STAGE_COLOR[s.kind] }} aria-hidden />
+                    <span className="truncate">{s.label}</span>
+                    <span className="tnum shrink-0 font-semibold text-faint">{formatDay(s.start).replace(/ \d{4}$/, "")} to {formatDay(s.end)}</span>
+                  </button>
+                  {data.canEdit && <button type="button" onClick={() => removeStage(s.id)} aria-label={`Remove the stage ${s.label}`} title="Not right? Remove it" className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-faint hover:text-paper">×</button>}
+                </span>
+              ))}
+              {detecting && <span className="text-[13px] font-semibold text-mute" role="status">The AI is working out the stages…</span>}
+              {!detecting && stages.length === 0 && <span className="text-[13px] text-faint">{data.isDemo ? "Shown once your own chat is analysed." : "None yet."}</span>}
+              {!detecting && data.canEdit && !data.isDemo && <button type="button" onClick={detect} className="h-9 cursor-pointer rounded-full px-3 text-[13px] font-bold text-paper underline underline-offset-4">{stages.length ? "Detect again" : "Detect stages"}</button>}
+            </div>
+            {stages.length > 0 && <p className="mt-2 max-w-[80ch] text-[13px] leading-relaxed text-faint">Stages are the AI&apos;s reading of your scores and events, not facts. Tap one to see what happened in it, and remove any that are wrong.</p>}
+            {stageError && <p role="alert" className="mt-2 text-[13px] font-semibold text-down">{stageError}</p>}
           </div>
           {selection && <div key={`${selection.from}-${selection.to}`} ref={(el) => { el?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }}><ExplainPanel selection={selection} onClose={() => setSelection(null)} /></div>}
         </section>

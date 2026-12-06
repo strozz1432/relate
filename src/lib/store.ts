@@ -2,7 +2,7 @@ import { db, now } from "./db";
 import { decrypt, decryptJson, encrypt, encryptJson, fingerprint, randomId } from "./crypto";
 import { computeScores, type DayInput } from "./scoring/algorithm";
 import { computeDailyStats } from "./stats";
-import { METRICS, type DayAnalysis, type DayStats, type EventCategory, type EvidenceType, type Factor, type Metric, type Person, type Profile, type RelationshipEvent, type ScoreRow } from "./types";
+import { METRICS, type DayAnalysis, type DayStats, type EventCategory, type EvidenceType, type Factor, type Metric, type Person, type Profile, type RelationshipEvent, type ScoreRow, type Stage, type StageKind } from "./types";
 import type { NormalizedMessage } from "./importers/types";
 
 // The data layer. Every function takes a user id or a conversation already resolved for a
@@ -433,3 +433,28 @@ export function factorsBetween(convId: string, from: string, to: string): { day:
 }
 
 export type { Metric };
+
+/* ---------- stages ---------- */
+
+export function listStages(convId: string): Stage[] {
+  const rows = db().prepare("SELECT id, start_day, end_day, kind, confidence, data_enc FROM stages WHERE conversation_id = ? ORDER BY start_day").all(convId) as { id: string; start_day: string; end_day: string; kind: StageKind; confidence: number; data_enc: string }[];
+  return rows.map((r) => ({ id: r.id, start: r.start_day, end: r.end_day, kind: r.kind, confidence: r.confidence, ...decryptJson<{ label: string; why: string }>(r.data_enc) }));
+}
+
+export function replaceStages(convId: string, stages: Omit<Stage, "id">[]) {
+  const d = db();
+  d.transaction(() => {
+    d.prepare("DELETE FROM stages WHERE conversation_id = ?").run(convId);
+    const add = d.prepare("INSERT INTO stages (id, conversation_id, start_day, end_day, kind, confidence, data_enc, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    for (const s of stages) add.run(randomId(), convId, s.start, s.end, s.kind, s.confidence, encryptJson({ label: s.label, why: s.why }), now());
+  })();
+}
+
+export function removeStage(convId: string, id?: string) {
+  if (id) db().prepare("DELETE FROM stages WHERE conversation_id = ? AND id = ?").run(convId, id);
+  else db().prepare("DELETE FROM stages WHERE conversation_id = ?").run(convId);
+}
+
+/** Whether stage detection has ever been tried for this conversation, so it is offered automatically only once. */
+export const stagesTried = (convId: string) => !!db().prepare("SELECT 1 FROM meta WHERE key = ?").get("stages:" + convId);
+export const markStagesTried = (convId: string) => void db().prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)").run("stages:" + convId, String(now()));

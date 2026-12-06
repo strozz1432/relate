@@ -4,7 +4,7 @@ import { requireUserPage } from "@/lib/auth";
 import { addDays, formatDuration } from "@/lib/dates";
 import { behaviourCounts } from "@/lib/insights";
 import { sumStats } from "@/lib/stats";
-import { analysisCoverage, dailyStats, dayAnalyses, factorsBetween, getConversation, getProfile, listEvents, scores } from "@/lib/store";
+import { analysisCoverage, dailyStats, dayAnalyses, factorsBetween, getConversation, getProfile, listEvents, listStages, scores, stagesTried } from "@/lib/store";
 import { METRICS, STATUS_LABEL, type Metric } from "@/lib/types";
 import { PageHeader } from "@/components/app-shell";
 import { Dashboard, type DashboardData } from "@/components/dashboard/dashboard";
@@ -81,6 +81,10 @@ export default async function Page() {
       { label: "Avoided a hard topic", ...beh.avoided_topic },
     ],
     duetDays,
+    stages: listStages(conv.id),
+    autoDetectStages: !conv.isDemo && user.role !== "read" && rows.length >= 14 && !!getProfile(user.id)?.aiConsentAt && !stagesTried(conv.id),
+    canEdit: user.role !== "read",
+    isDemo: conv.isDemo,
     pendingDays: (() => { const c = analysisCoverage(conv.id); return c.days - c.analysed; })(),
   };
 

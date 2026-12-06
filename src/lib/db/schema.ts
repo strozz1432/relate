@@ -75,6 +75,20 @@ CREATE TABLE IF NOT EXISTS meta (
   value TEXT NOT NULL
 );
 
+-- Stages of the relationship as the AI reads them from the scores and events: a stretch of
+-- days with a name. They are an interpretation, shown as stripes on the graph, and removable.
+CREATE TABLE IF NOT EXISTS stages (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  start_day TEXT NOT NULL,
+  end_day TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  confidence REAL NOT NULL,
+  data_enc TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS stages_conv ON stages(conversation_id, start_day);
+
 -- A bubble's own AI key, encrypted: an Anthropic API key, a Claude subscription token, or a
 -- key for another service (config then holds which service and which model).
 CREATE TABLE IF NOT EXISTS ai_keys (

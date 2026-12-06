@@ -81,6 +81,12 @@ export type RelationshipEvent = {
   needsReview: boolean;
 };
 
+export const STAGE_KINDS = ["beginning", "closer", "steady", "strained", "distant", "repair", "other"] as const;
+export type StageKind = (typeof STAGE_KINDS)[number];
+export const STAGE_KIND_LABEL: Record<StageKind, string> = { beginning: "Beginning", closer: "Growing closer", steady: "Steady", strained: "Strained", distant: "Distant", repair: "Repairing", other: "Other" };
+/** A stretch of the relationship as the AI reads it. An interpretation, not a fact. */
+export type Stage = { id: string; start: string; end: string; kind: StageKind; label: string; why: string; confidence: number };
+
 export type Factor = {
   metric: Metric;
   delta: number;

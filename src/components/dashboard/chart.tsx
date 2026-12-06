@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceArea, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
 import { addDays, diffDays, formatDay, formatDayShort, formatMonth, formatMonthShort, monthEnd, monthStart, weekStart } from "@/lib/dates";
-import { CATEGORY_INFO, METRIC_INFO, METRICS, type Metric, type RelationshipEvent, type ScoreRow } from "@/lib/types";
+import { CATEGORY_INFO, METRIC_INFO, METRICS, type Metric, type RelationshipEvent, type Stage, type StageKind, type ScoreRow } from "@/lib/types";
 import { eventEffects } from "@/lib/scoring/algorithm";
 import { toneColor, useEvidence } from "../evidence";
 import { Maximize2, Minimize2, Minus, Plus } from "lucide-react";
@@ -13,6 +13,8 @@ export type Series = Metric | "overall";
 type Bucket = "day" | "week" | "month" | "year";
 type Range = "3m" | "6m" | "1y" | "all";
 export type Selection = { from: string; to: string; label: string };
+/** The stripe colour of each kind of stage. */
+export const STAGE_COLOR: Record<StageKind, string> = { beginning: "#ff8fb1", closer: "#5fe0a8", steady: "#7cc4ff", strained: "#ff7a8a", distant: "#8b8fa3", repair: "#ffd166", other: "#b48cff" };
 
 const RANGE_DAYS: Record<Range, number | null> = { "3m": 91, "6m": 182, "1y": 365, all: null };
 const yearStart = (d: string) => d.slice(0, 4) + "-01-01";
@@ -48,7 +50,7 @@ function bucketize(rows: ScoreRow[], bucket: Bucket, series: Series): { key: str
   return [...groups].map(([key, vs]) => ({ key, value: +(vs.reduce((a, b) => a + b, 0) / vs.length).toFixed(1) }));
 }
 
-export function RelationshipChart({ rows, events, series, onSeries, selection, onSelect, expanded, onExpand }: { expanded: boolean; onExpand: (v: boolean) => void; rows: ScoreRow[]; events: RelationshipEvent[]; series: Series; onSeries: (s: Series) => void; selection: Selection | null; onSelect: (s: Selection | null) => void }) {
+export function RelationshipChart({ rows, events, stages = [], series, onSeries, selection, onSelect, expanded, onExpand }: { expanded: boolean; onExpand: (v: boolean) => void; rows: ScoreRow[]; events: RelationshipEvent[]; stages?: Stage[]; series: Series; onSeries: (s: Series) => void; selection: Selection | null; onSelect: (s: Selection | null) => void }) {
   const { showEvent } = useEvidence();
   const span = rows.length ? diffDays(rows[0].day, rows.at(-1)!.day) : 0;
   const [bucket, setBucket] = useState<Bucket>(span > 500 ? "week" : "day");
@@ -165,6 +167,19 @@ export function RelationshipChart({ rows, events, series, onSeries, selection, o
     });
     return { plotted, lo, hi, ticks };
   }, [all, winS, winE]);
+
+  // Stage stripes: each stage covers the plotted points whose dates fall inside it, and runs up
+  // to the first point of the next stage so the stripes meet.
+  const bands = useMemo(() => {
+    if (plotted.length < 2) return [];
+    const found = stages
+      .map((st) => {
+        const inside = plotted.filter((p) => END[bucket](p.key) >= st.start && p.key <= st.end);
+        return inside.length ? { id: st.id, kind: st.kind, label: st.label, first: inside[0].key, last: inside[inside.length - 1].key, n: inside.length } : null;
+      })
+      .filter((b) => b !== null);
+    return found.map((b, i) => ({ id: b.id, kind: b.kind, label: b.label, x1: b.first, x2: found[i + 1] && found[i + 1].first > b.last ? found[i + 1].first : b.last, share: b.n / plotted.length })).filter((b) => b.x1 !== b.x2);
+  }, [plotted, stages, bucket]);
   const select = (key: string | undefined) => {
     if (!key) return;
     const s = { from: key, to: END[bucket](key), label: LABEL[bucket](key) };
@@ -220,6 +235,10 @@ export function RelationshipChart({ rows, events, series, onSeries, selection, o
                 <stop offset="100%" stopColor="var(--color-violet)" stopOpacity={0} />
               </linearGradient>
             </defs>
+            {bands.map((b) => (
+              <ReferenceArea key={b.id} x1={b.x1} x2={b.x2} fill={STAGE_COLOR[b.kind]} fillOpacity={0.11} stroke={STAGE_COLOR[b.kind]} strokeOpacity={0.35} strokeDasharray="2 5" ifOverflow="hidden"
+                label={b.share > 0.14 ? { value: b.label.length > 22 ? b.label.slice(0, 21) + "…" : b.label, position: "insideTopLeft", fill: STAGE_COLOR[b.kind], fontSize: 11, fontWeight: 700, offset: 8 } : undefined} />
+            ))}
             <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
             <XAxis dataKey="key" tickFormatter={TICK[bucket]} tick={{ fill: "var(--color-faint)", fontSize: 12, fontWeight: 600 }} tickLine={false} axisLine={false} minTickGap={56} tickMargin={10} />
             <YAxis domain={[lo, hi]} tick={{ fill: "var(--color-faint)", fontSize: 12, fontWeight: 600 }} tickLine={false} axisLine={false} width={38} ticks={ticks} />

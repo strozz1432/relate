@@ -78,6 +78,12 @@ overrides the default. See `.env.example` for the other switches.
    resumed. Re-importing a newer export only analyses the new days.
 4. Explore **Overview**, **Timeline**, **AI Analyst** and **Reports**.
 
+The graph is striped with **stages**: after a reading, the AI divides the history into a few
+named stretches (growing closer, steady, strained, repairing and so on) from the weekly scores
+and the events already found. It is not shown messages for this. Stages are an interpretation:
+each can be tapped to see what happened in it, removed, or detected again
+(`src/lib/analysis/stages.ts`).
+
 Every page also has the bubble's **heart**: a small character that floats on the page, can be
 dragged anywhere and laughs when pressed. It starts as a baby and grows into a toddler and a kid
 through every scored day of the history, shrinks back after hard stretches, and can be named and

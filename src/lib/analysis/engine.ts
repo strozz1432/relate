@@ -1,4 +1,6 @@
 import { db, now } from "../db";
+import { detectStages } from "./stages";
+import { listStages, markStagesTried } from "../store";
 import { decrypt, encrypt, randomId } from "../crypto";
 import { dayAnalyses, messagesBetween, messagesByIds, putDayAnalysis, recomputeScores, insertEvent, listEvents, type Conversation, type Message } from "../store";
 import { METRICS, type DayAnalysis, type EventCategory, type Metric, type Person, type Profile } from "../types";
@@ -214,6 +216,18 @@ async function run(jobId: string, conv: Conversation, profile: Profile, handle: 
   await Promise.all(Array.from({ length: Math.min(concurrency(), batches.length) }, worker));
   if (failure) throw failure;
   if (handle.cancel) return;
+  // A sizeable new reading can change the shape of the history, so the stages are read again.
+  // A day or two (the daily read) leaves them alone unless there are none yet.
+  if (days.length >= 7 || listStages(conv.id).length === 0) {
+    setJob(jobId, { note: "Working out the stages" });
+    try {
+      recomputeScores(conv.id);
+      markStagesTried(conv.id);
+      await detectStages(conv, profile);
+    } catch (e) {
+      console.error("stage detection failed", e instanceof Error ? e.message : e);
+    }
+  }
   setJob(jobId, { status: "done", note: null });
 }
 

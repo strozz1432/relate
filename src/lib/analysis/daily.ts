@@ -1,11 +1,19 @@
 import { db } from "../db";
 import { getConversation, getProfile } from "../store";
-import { estimateRun, latestJob, startAnalysis } from "./engine";
+import { latestJob, pendingDays, startAnalysis } from "./engine";
 import { withAi } from "./credentials";
 import { aiConfigured, defaultTier } from "./llm";
 
 /** Local hour after which the day's automatic reading may start. Early morning, when the previous day is complete. */
-const START_HOUR = 4;
+export const START_HOUR = 4;
+/** The most days the daily reading, or a "read now" from the Overview, takes on by itself. More than this is a full run, started in Import. */
+export const CATCH_UP_DAYS = 31;
+
+/** Whether this bubble's chat is being read by itself every day, and the last day that happened. */
+export function autoReading(ownerId: string): { on: boolean; lastDay: string | null; hour: number } {
+  const r = db().prepare("SELECT auto_day FROM telegram_links WHERE user_id = ? AND watched_chat_id IS NOT NULL AND enabled = 1").get(ownerId) as { auto_day: string | null } | undefined;
+  return { on: !!r, lastDay: r?.auto_day ?? null, hour: START_HOUR };
+}
 
 function localNow(tz: string | null) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
@@ -28,12 +36,15 @@ export function runDailyReadings() {
       if (!conv || conv.isDemo || !state?.aiConsentAt) continue;
       const last = latestJob(conv.id)?.status;
       if (last === "running") continue; // try again at the next tick
-      // A run that was stopped or cut short is the owner's to resume, with the model they choose.
-      if (last === "cancelled" || last === "interrupted" || last === "failed") continue;
       db().prepare("UPDATE telegram_links SET auto_day = ? WHERE user_id = ?").run(day, link.user_id);
+      const waiting = pendingDays(conv.id).length;
+      if (waiting === 0) continue;
+      // A long run that was stopped or cut short is the owner's to resume, with the model they choose.
+      // A few days of catching up is the daily reading's own job, whatever happened to the last run.
+      if ((last === "cancelled" || last === "interrupted" || last === "failed") && waiting > CATCH_UP_DAYS) continue;
       // Each bubble's daily reading is charged to that bubble's own Claude access.
       withAi(link.user_id, () => {
-        if (aiConfigured() && estimateRun(conv.id).days > 0) startAnalysis(conv, state.profile, defaultTier());
+        if (aiConfigured()) startAnalysis(conv, state.profile, defaultTier());
       });
     } catch (e) {
       console.error("daily reading failed", e);

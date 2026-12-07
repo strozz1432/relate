@@ -9,6 +9,7 @@ import { useEvidence } from "../evidence";
 import { ArrowDown, ArrowUp, Lock, Minus } from "lucide-react";
 import type { ThoughtMark } from "@/lib/thoughts";
 import { PrivateThoughts } from "../private-thoughts";
+import { UpdateNow } from "../update-now";
 import { api, cx, Panel } from "../ui";
 import { OverHeart } from "../heart-pet";
 import { RelationshipChart, type Selection, type Series } from "./chart";
@@ -148,7 +149,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
         {data.monthAvgChange != null && <span className="tnum rounded-full bg-panel px-4 py-2 text-mute">Against the month before <span className={toneOf(data.monthAvgChange)}>{signed(data.monthAvgChange)}</span></span>}
         {latest && <button onClick={() => showEvent(latest)} className="max-w-full cursor-pointer truncate rounded-full bg-panel px-4 py-2 text-mute hover:bg-raised">Latest <span className="text-paper">{latest.title}</span></button>}
         {review.length > 0 && <Link href="/timeline?filter=review" className="rounded-full bg-you/15 px-4 py-2 text-you hover:bg-you/25">{review.length} sensitive {review.length === 1 ? "reading needs" : "readings need"} your check</Link>}
-        {data.pendingDays > 0 && <Link href="/import" className="rounded-full bg-panel px-4 py-2 text-mute hover:bg-raised">{data.pendingDays} {data.pendingDays === 1 ? "day" : "days"} not analysed yet</Link>}
+        <UpdateNow pendingDays={data.pendingDays} canEdit={data.canEdit} />
       </div>
 
       <section aria-label="Metrics" className="grid grid-cols-2 gap-[18px] sm:grid-cols-4 xl:grid-cols-7">

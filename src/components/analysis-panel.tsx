@@ -38,6 +38,7 @@ type Status = {
   tier: Tier;
   parallel: number;
   isDemo: boolean;
+  auto?: { on: boolean; lastDay: string | null; hour: number };
 };
 
 export function AnalysisPanel() {
@@ -118,6 +119,7 @@ export function AnalysisPanel() {
       ) : complete ? (
         <div className="mt-5">
           <p className="text-[15px] text-mute">Everything imported has been analysed{s.model ? ` with ${s.model}` : ""}.</p>
+          {s.auto?.on && <p className="mt-2 max-w-[64ch] text-[15px] leading-relaxed text-mute">New messages saved by the Telegram bot are read by themselves every day after {String(s.auto.hour).padStart(2, "0")}:00{s.auto.lastDay ? `, last on ${s.auto.lastDay}` : ""}. To read them sooner, use "Read new messages now" on the Overview.</p>}
           {!s.isDemo && s.aiConfigured && s.consent && (
             <>
               {!!s.declined && (

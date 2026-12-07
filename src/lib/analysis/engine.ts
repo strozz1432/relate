@@ -109,7 +109,7 @@ const setJob = (id: string, patch: Partial<{ status: string; done: number; total
 };
 
 /** Days that have messages but no current analysis, oldest first. */
-function pendingDays(convId: string): string[] {
+export function pendingDays(convId: string): string[] {
   return (
     db()
       .prepare(

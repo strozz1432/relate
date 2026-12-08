@@ -438,7 +438,7 @@ export type { Metric };
 
 export function listStages(convId: string): Stage[] {
   const rows = db().prepare("SELECT id, start_day, end_day, kind, confidence, data_enc FROM stages WHERE conversation_id = ? ORDER BY start_day").all(convId) as { id: string; start_day: string; end_day: string; kind: StageKind; confidence: number; data_enc: string }[];
-  return rows.map((r) => ({ id: r.id, start: r.start_day, end: r.end_day, kind: r.kind, confidence: r.confidence, ...decryptJson<{ label: string; why: string }>(r.data_enc) }));
+  return rows.map((r) => ({ id: r.id, start: r.start_day, end: r.end_day, kind: r.kind, confidence: r.confidence, ...(({ label, why, by }) => ({ label, why, mine: by === "user" }))(decryptJson<{ label: string; why: string; by?: string }>(r.data_enc)) }));
 }
 
 export function replaceStages(convId: string, stages: Omit<Stage, "id">[]) {
@@ -446,7 +446,7 @@ export function replaceStages(convId: string, stages: Omit<Stage, "id">[]) {
   d.transaction(() => {
     d.prepare("DELETE FROM stages WHERE conversation_id = ?").run(convId);
     const add = d.prepare("INSERT INTO stages (id, conversation_id, start_day, end_day, kind, confidence, data_enc, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-    for (const s of stages) add.run(randomId(), convId, s.start, s.end, s.kind, s.confidence, encryptJson({ label: s.label, why: s.why }), now());
+    for (const s of stages) add.run(randomId(), convId, s.start, s.end, s.kind, s.confidence, encryptJson({ label: s.label, why: s.why, ...(s.mine ? { by: "user" } : {}) }), now());
   })();
 }
 

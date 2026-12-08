@@ -131,6 +131,8 @@ The tones "indifference" and "withdrawal" need the same evidence as "withdrew": 
 # Significant events
 Report an event only when something notable happened: an argument, a serious disagreement, possible dishonesty, a conversation about cheating, a broken promise, jealousy, a boundary being crossed, an apology, a reconciliation, talk of breaking up, a meaningful expression of love, a milestone, or a clear shift (a period of more affection, of distance, or a change in how they communicate). Routine "love you" at the end of a call is not an event; neither is a moment of mild irritation. One argument spread over several hours is one event.
 
+A change in what they are to each other is always a milestone event, with the change named plainly in the title: becoming a couple, agreeing to be exclusive or official, getting engaged, moving in, marrying, taking a break, breaking up, getting back together.
+
 Negative events need a higher bar than positive ones: report one only when at least one of them was earnestly upset, and it was not resolved within a few messages. A boundary violation requires that one person clearly said no or asked for something to stop, in earnest, and the other carried on anyway; sexual or rough talk that the other joins in or enjoys is never one. Jealousy is an event only when it is sincere and causes a problem.
 
 Severity runs from 1 (small) to 5 (could change the course of the relationship). Most events are 1 or 2. Use 3 for something that dominated the day, 4 for something that shook them for days, and 5 almost never. Confidence is how sure you are that the event is what you say it is.

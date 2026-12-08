@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDay, formatDayShort } from "@/lib/dates";
-import { CATEGORY_INFO, METRIC_INFO, METRICS, type Metric, type Person, type RelationshipEvent, type ScoreRow, type Stage } from "@/lib/types";
+import { CATEGORY_INFO, METRIC_INFO, METRICS, STAGE_KIND_LABEL, STAGE_KINDS, type Metric, type Person, type RelationshipEvent, type ScoreRow, type Stage } from "@/lib/types";
 import { useEvidence } from "../evidence";
 import { ArrowDown, ArrowUp, Lock, Minus } from "lucide-react";
 import type { ThoughtMark } from "@/lib/thoughts";
@@ -68,6 +68,16 @@ export function Dashboard({ data }: { data: DashboardData }) {
     const t = setTimeout(detect, 0);
     return () => clearTimeout(t);
   }, [data.autoDetectStages, detect]);
+  const [adding, setAdding] = useState<{ kind: Stage["kind"]; start: string } | null>(null);
+  async function addStage() {
+    setStageError(null);
+    try {
+      setStages((await api<{ stages: Stage[] }>("/api/stages", { method: "POST", json: { add: adding } })).stages);
+      setAdding(null);
+    } catch (e) {
+      setStageError((e as Error).message);
+    }
+  }
   async function removeStage(id: string) {
     try {
       setStages((await api<{ stages: Stage[] }>("/api/stages", { method: "DELETE", json: { id } })).stages);
@@ -121,10 +131,10 @@ export function Dashboard({ data }: { data: DashboardData }) {
           </div>
           <div className="px-6 pb-5 pt-1 sm:px-7">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[13px] font-bold text-faint" title="The AI's reading of your events, not facts. Remove any that are wrong.">Stages (AI)</span>
+              <span className="text-[13px] font-bold text-faint" title="The AI's reading of your events, not facts. Remove any that are wrong.">Stages</span>
               {stages.map((s) => (
                 <span key={s.id} className="inline-flex max-w-full items-center rounded-full bg-ink text-[13px] font-bold text-mute">
-                  <button type="button" onClick={() => setSelection({ from: s.start, to: s.end, label: s.label })} title={`${s.why} (AI reading, ${s.confidence >= 0.7 ? "fairly confident" : s.confidence >= 0.4 ? "unsure" : "a guess"})`} className="inline-flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-full pl-3 pr-2.5 hover:text-paper">
+                  <button type="button" onClick={() => setSelection({ from: s.start, to: s.end, label: s.label })} title={s.mine ? s.why : `${s.why} (AI reading, ${s.confidence >= 0.7 ? "fairly confident" : s.confidence >= 0.4 ? "unsure" : "a guess"})`} className="inline-flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-full pl-3 pr-2.5 hover:text-paper">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: "#f5f3f2" }} aria-hidden />
                     <span className="truncate">{s.label}{s.confidence < 0.4 ? "?" : ""}</span>
                     <span className="tnum shrink-0 font-semibold text-faint">{formatDay(s.start).replace(/ \d{4}$/, "")} to {formatDay(s.end)}</span>
@@ -135,6 +145,17 @@ export function Dashboard({ data }: { data: DashboardData }) {
               {detecting && <span className="text-[13px] font-semibold text-mute" role="status">Looking for stages…</span>}
               {!detecting && stages.length === 0 && !data.isDemo && <span className="text-[13px] text-faint">None found.</span>}
               {!detecting && data.canEdit && !data.isDemo && <button type="button" onClick={detect} className="h-9 cursor-pointer rounded-full px-3 text-[13px] font-bold text-paper underline underline-offset-4">{stages.length ? "Detect again" : "Detect stages"}</button>}
+              {data.canEdit && !adding && <button type="button" onClick={() => setAdding({ kind: "exclusive", start: last.day })} className="h-9 cursor-pointer rounded-full px-3 text-[13px] font-bold text-paper underline underline-offset-4">Add one</button>}
+              {adding && (
+                <form onSubmit={(e) => { e.preventDefault(); void addStage(); }} className="flex flex-wrap items-center gap-2">
+                  <select aria-label="Status" value={adding.kind} onChange={(e) => setAdding({ ...adding, kind: e.target.value as Stage["kind"] })} className="h-9 rounded-full bg-ink px-3 text-[13px] font-bold text-paper">
+                    {STAGE_KINDS.filter((k) => k !== "other").map((k) => <option key={k} value={k}>{STAGE_KIND_LABEL[k]}</option>)}
+                  </select>
+                  <input type="date" aria-label="The day it began" required value={adding.start} max={last.day} onChange={(e) => setAdding({ ...adding, start: e.target.value })} className="h-9 rounded-full bg-ink px-3 text-[13px] font-bold text-paper [color-scheme:dark]" />
+                  <button type="submit" className="h-9 cursor-pointer rounded-full bg-paper px-3.5 text-[13px] font-bold text-ink">Save</button>
+                  <button type="button" onClick={() => setAdding(null)} className="h-9 cursor-pointer rounded-full px-2 text-[13px] font-bold text-mute">Cancel</button>
+                </form>
+              )}
             </div>
             {data.canEdit && <button type="button" onClick={() => setThoughtsOpen({ day: null })} className="mt-3 inline-flex h-9 cursor-pointer items-center gap-2 rounded-full bg-ink px-3.5 text-[13px] font-bold text-mute hover:text-paper"><Lock className="size-3.5" strokeWidth={2.5} /> Private thoughts</button>}
             {stageError && <p role="alert" className="mt-2 text-[13px] font-semibold text-down">{stageError}</p>}

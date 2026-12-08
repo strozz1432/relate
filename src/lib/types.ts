@@ -113,6 +113,9 @@ export const BEHAVIOURS = [
   "attempted_resolution",
   "escalated",
   "withdrew",
+  "pressured",
+  "criticised",
+  "dismissed",
   "reassured",
   "made_effort",
 ] as const;
@@ -125,6 +128,9 @@ export const BEHAVIOUR_LABEL: Record<Behaviour, string> = {
   attempted_resolution: "Tried to resolve",
   escalated: "Escalated",
   withdrew: "Pulled away",
+  pressured: "Kept pushing",
+  criticised: "Blamed or criticised",
+  dismissed: "Brushed off a feeling",
   reassured: "Reassured",
   made_effort: "Made an effort",
 };

@@ -86,7 +86,7 @@ export default async function Page() {
       { label: "Started affection", ...beh.initiated_affection },
       { label: "Apologised", ...beh.apologised },
       { label: "Tried to resolve", ...beh.attempted_resolution },
-      { label: "Avoided a hard topic", ...beh.avoided_topic },
+      { label: "Reassured", ...beh.reassured },
     ],
     duetDays,
     stages: stages.filter((s) => known(s.kind)),
